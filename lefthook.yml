@@ -1,13 +1,14 @@
 pre-commit:
   parallel: true
   commands:
-    fix: 
+    fix:
+      root: "front-end/"
+      glob: "*.{js,ts,cjs,mjs,d.cts,d.mts,jsx,tsx,json,jsonc,css}"
       run: npm run biome:fix
       stage_fixed: true
       exclude: "node_modules"
 
 commit-msg:
-  parallel: true
-  commands: 
-   commitlint: 
-     run: npx commitlint --edit {1}
+  commands:
+    commitlint:
+      run: npx --prefix front-end commitlint --edit {1}
