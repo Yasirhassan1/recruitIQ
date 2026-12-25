@@ -1,4 +1,7 @@
+// Types `theme.vars`, which exists because the theme enables CSS variables.
+
 import { alpha, createTheme } from "@mui/material/styles";
+import type {} from "@mui/material/themeCssVarsAugmentation";
 
 /** Design tokens. Components read these through the theme, never directly. */
 const tokens = {

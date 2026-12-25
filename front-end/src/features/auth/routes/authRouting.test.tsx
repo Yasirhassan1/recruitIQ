@@ -22,7 +22,19 @@ async function expectSignInPage() {
 }
 
 describe("route protection", () => {
-	it.each([PATHS.home, PATHS.recruiterHome, PATHS.candidateHome])(
+	it("shows signed-out visitors the landing page at /", async () => {
+		const { router } = renderRoute(PATHS.home);
+
+		expect(
+			await screen.findByRole("heading", {
+				level: 1,
+				name: /hire on evidence/i,
+			}),
+		).toBeInTheDocument();
+		expect(router.state.location.pathname).toBe(PATHS.home);
+	});
+
+	it.each([PATHS.recruiterHome, PATHS.candidateHome])(
 		"redirects a signed-out visitor from %s to sign in",
 		async (path) => {
 			const { router } = renderRoute(path);

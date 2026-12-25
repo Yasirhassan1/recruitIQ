@@ -7,7 +7,21 @@ import {
 	jobDetailsPath,
 	jobEditPath,
 	PATHS,
+	registerPath,
 } from "./paths";
+
+describe("registerPath", () => {
+	it("links to the plain register page without a role", () => {
+		expect(registerPath()).toBe("/register");
+	});
+
+	it.each(["candidate", "recruiter"] as const)(
+		"preselects the %s account type",
+		(role) => {
+			expect(registerPath(role)).toBe(`/register?role=${role}`);
+		},
+	);
+});
 
 describe("getRoleHomePath", () => {
 	it("maps each role to its portal", () => {

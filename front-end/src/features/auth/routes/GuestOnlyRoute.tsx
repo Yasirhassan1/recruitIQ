@@ -4,7 +4,7 @@ import { FullPageLoader } from "../../../components/feedback/FullPageLoader";
 import { useAuth } from "../context/useAuth";
 import type { RedirectState } from "./ProtectedRoute";
 
-/** Login and registration pages: signed-in users are sent on to the app. */
+/** The landing, login and registration pages: signed-in users are sent on to the app. */
 export function GuestOnlyRoute() {
 	const { status, user } = useAuth();
 	const location = useLocation();

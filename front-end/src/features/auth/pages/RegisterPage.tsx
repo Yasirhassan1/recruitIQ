@@ -1,11 +1,18 @@
 import Link from "@mui/material/Link";
 import Typography from "@mui/material/Typography";
-import { Link as RouterLink } from "react-router";
-import { PATHS } from "../../../app/paths";
+import { Link as RouterLink, useSearchParams } from "react-router";
+import { PATHS, REGISTER_ROLE_PARAM } from "../../../app/paths";
 import { AuthLayout } from "../components/AuthLayout";
 import { RegisterForm } from "../components/RegisterForm";
+import { isUserRole } from "../types";
 
 export function RegisterPage() {
+	const [searchParams] = useSearchParams();
+	const requestedRole = searchParams.get(REGISTER_ROLE_PARAM);
+	// Links such as "Join as a recruiter" preselect the account type; anything
+	// else falls back to the form's default.
+	const defaultRole = isUserRole(requestedRole) ? requestedRole : undefined;
+
 	return (
 		<AuthLayout
 			title="Create your account"
@@ -23,7 +30,7 @@ export function RegisterPage() {
 				</Typography>
 			}
 		>
-			<RegisterForm />
+			<RegisterForm defaultRole={defaultRole} />
 		</AuthLayout>
 	);
 }

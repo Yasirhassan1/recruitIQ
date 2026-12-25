@@ -2,7 +2,7 @@ import { screen } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
-import { PATHS } from "../../../app/paths";
+import { PATHS, registerPath } from "../../../app/paths";
 import { tokenStorage } from "../../../lib/tokenStorage";
 import {
 	apiError,
@@ -60,7 +60,43 @@ function mockRegister(role: "candidate" | "recruiter" = "candidate") {
 	return requests;
 }
 
+function expectSelectedRole(role: "candidate" | "recruiter") {
+	const other = role === "candidate" ? "recruiter" : "candidate";
+	expect(
+		screen.getByRole("button", { name: new RegExp(role, "i") }),
+	).toHaveAttribute("aria-pressed", "true");
+	expect(
+		screen.getByRole("button", { name: new RegExp(other, "i") }),
+	).toHaveAttribute("aria-pressed", "false");
+}
+
 describe("RegisterPage", () => {
+	it.each(["candidate", "recruiter"] as const)(
+		"preselects the %s account type from the link",
+		(role) => {
+			renderRoute(registerPath(role));
+
+			expectSelectedRole(role);
+		},
+	);
+
+	it("ignores an unknown account type in the link", () => {
+		renderRoute(`${PATHS.register}?role=admin`);
+
+		expectSelectedRole("candidate");
+	});
+
+	it("registers the preselected recruiter account type", async () => {
+		const requests = mockRegister("recruiter");
+		const { user } = renderRoute(registerPath("recruiter"));
+
+		await fillForm(user);
+		await submit(user);
+
+		await screen.findByRole("heading", { name: "Welcome back, Jane" });
+		expect(requests[0]).toMatchObject({ role: "recruiter" });
+	});
+
 	it("defaults to a candidate account", () => {
 		renderRoute(PATHS.register);
 

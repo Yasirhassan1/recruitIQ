@@ -39,6 +39,16 @@ const ROLE_HOME_PATHS: Record<UserRole, string> = {
 	candidate: PATHS.candidateHome,
 };
 
+/** Query parameter that preselects the account type on the register page. */
+export const REGISTER_ROLE_PARAM = "role";
+
+/** The register page, optionally with an account type already chosen. */
+export function registerPath(role?: UserRole): string {
+	if (!role) return PATHS.register;
+	const query = new URLSearchParams({ [REGISTER_ROLE_PARAM]: role });
+	return `${PATHS.register}?${query.toString()}`;
+}
+
 export function getRoleHomePath(role: UserRole): string {
 	return ROLE_HOME_PATHS[role];
 }

@@ -6,7 +6,6 @@ import { LoginPage } from "../features/auth/pages/LoginPage";
 import { RegisterPage } from "../features/auth/pages/RegisterPage";
 import { GuestOnlyRoute } from "../features/auth/routes/GuestOnlyRoute";
 import { ProtectedRoute } from "../features/auth/routes/ProtectedRoute";
-import { RoleHomeRedirect } from "../features/auth/routes/RoleHomeRedirect";
 import { CandidateDashboardPage } from "../features/dashboard/pages/CandidateDashboardPage";
 import { RecruiterDashboardPage } from "../features/dashboard/pages/RecruiterDashboardPage";
 import { CreateJobPage } from "../features/jobs/pages/CreateJobPage";
@@ -14,6 +13,7 @@ import { EditJobPage } from "../features/jobs/pages/EditJobPage";
 import { JobBoardPage } from "../features/jobs/pages/JobBoardPage";
 import { JobDetailsPage } from "../features/jobs/pages/JobDetailsPage";
 import { RecruiterJobsPage } from "../features/jobs/pages/RecruiterJobsPage";
+import { LandingPage } from "../features/landing/pages/LandingPage";
 import { ResumesPage } from "../features/resumes/pages/ResumesPage";
 import { NotFoundPage } from "../pages/NotFoundPage";
 import {
@@ -25,15 +25,13 @@ import {
 
 export const routes: RouteObject[] = [
 	{
+		// Visitors see these; signed-in users go straight to their portal.
 		element: <GuestOnlyRoute />,
 		children: [
+			{ path: PATHS.home, element: <LandingPage /> },
 			{ path: PATHS.login, element: <LoginPage /> },
 			{ path: PATHS.register, element: <RegisterPage /> },
 		],
-	},
-	{
-		element: <ProtectedRoute />,
-		children: [{ path: PATHS.home, element: <RoleHomeRedirect /> }],
 	},
 	{
 		element: <ProtectedRoute allowedRoles={["recruiter"]} />,

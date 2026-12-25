@@ -18,6 +18,7 @@ import {
 	type RegisterFormValues,
 	registerSchema,
 } from "../schemas";
+import type { UserRole } from "../types";
 import { RoleSelector } from "./RoleSelector";
 
 const HTTP_CONFLICT = 409;
@@ -43,14 +44,19 @@ function applyServerFieldErrors(
 	applyApiFieldErrors(error, setError, API_FIELD_TO_FORM_FIELD);
 }
 
-export function RegisterForm() {
+type RegisterFormProps = {
+	/** The account type selected when the form opens. */
+	defaultRole?: UserRole;
+};
+
+export function RegisterForm({ defaultRole = "candidate" }: RegisterFormProps) {
 	const { register } = useAuth();
 	const { control, handleSubmit, setError } = useForm<RegisterFormValues>({
 		resolver: zodResolver(registerSchema),
 		defaultValues: {
 			fullName: "",
 			email: "",
-			role: "candidate",
+			role: defaultRole,
 			password: "",
 			confirmPassword: "",
 		},
