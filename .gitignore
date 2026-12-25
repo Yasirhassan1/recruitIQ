@@ -11,6 +11,7 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+coverage
 *.local
 .vite/
 
@@ -33,6 +34,7 @@ htmlcov/
 # Environment & Secrets
 .env
 .env.*
+.env.example
 !.env.example
 
 # Editor directories and files
