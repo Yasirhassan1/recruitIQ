@@ -1,6 +1,10 @@
 import type { ApplicationStatus } from "../applications/types";
 import type { Resume } from "../resumes/types";
 
+/** How the applicants page shows the pipeline. */
+export const APPLICANT_VIEWS = ["list", "board"] as const;
+export type ApplicantView = (typeof APPLICANT_VIEWS)[number];
+
 export const APPLICANT_SORTS = ["-applied_at", "applied_at", "name"] as const;
 export type ApplicantSort = (typeof APPLICANT_SORTS)[number];
 
@@ -26,6 +30,15 @@ export type Applicant = {
 	resume: Resume | null;
 	/** Stages this applicant can be moved to from the current one. */
 	nextStatuses: ManualStage[];
+};
+
+/** What a recruiter can do with an applicant, in the list or on the board. */
+export type ApplicantActions = {
+	onMove: (applicant: Applicant, target: ManualStage) => void;
+	/** The applicant being moved, if any; their actions are disabled meanwhile. */
+	pendingApplicantId: string | null;
+	onDownloadResume: (applicant: Applicant) => void;
+	downloadingApplicantId: string | null;
 };
 
 export type ApplicantList = {

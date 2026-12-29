@@ -81,6 +81,15 @@ export function mockApplicantsApi(jobId: string, initial: ApplicantDto[] = []) {
 	const countQueries: URLSearchParams[] = [];
 	const moves: { id: string; body: unknown }[] = [];
 	const resumeDownloads: string[] = [];
+	// While held, stage changes wait until `release()` is called.
+	const moveGate = { held: false, release: () => {} };
+	const holdMoves = () => {
+		moveGate.held = true;
+	};
+	const releaseMoves = () => {
+		moveGate.held = false;
+		moveGate.release();
+	};
 
 	server.use(
 		http.get(apiUrl(`/recruiter/jobs/${jobId}/applications`), ({ request }) => {
@@ -138,6 +147,11 @@ export function mockApplicantsApi(jobId: string, initial: ApplicantDto[] = []) {
 				const id = String(params.applicationId);
 				const body = (await request.json()) as { status: ManualStage };
 				moves.push({ id, body });
+				if (moveGate.held) {
+					await new Promise<void>((resolve) => {
+						moveGate.release = resolve;
+					});
+				}
 				const applicant = applicants.get(id);
 				if (!applicant) {
 					return apiError(404, "not_found", "Application not found");
@@ -165,7 +179,10 @@ export function mockApplicantsApi(jobId: string, initial: ApplicantDto[] = []) {
 		applicants,
 		moves,
 		resumeDownloads,
+		holdMoves,
+		releaseMoves,
 		lastListQuery: () => Object.fromEntries(listQueries.at(-1) ?? []),
+		listQueries: () => listQueries.map((query) => Object.fromEntries(query)),
 		lastCountsQuery: () => Object.fromEntries(countQueries.at(-1) ?? []),
 	};
 }

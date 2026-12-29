@@ -1,5 +1,3 @@
-import FileDownloadOutlined from "@mui/icons-material/FileDownloadOutlined";
-import IconButton from "@mui/material/IconButton";
 import Skeleton from "@mui/material/Skeleton";
 import Stack from "@mui/material/Stack";
 import Table from "@mui/material/Table";
@@ -8,26 +6,22 @@ import TableCell from "@mui/material/TableCell";
 import TableContainer from "@mui/material/TableContainer";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
-import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import { formatDate } from "../../../lib/format/formatDate";
 import { visuallyHidden } from "../../../theme/visuallyHidden";
-import type { Applicant, ManualStage } from "../types";
+import type { Applicant, ApplicantActions } from "../types";
 import { ApplicantRowActions } from "./ApplicantRowActions";
 import { ApplicantStageChip } from "./ApplicantStageChip";
+import { ResumeDownloadButton } from "./ResumeDownloadButton";
 
 const SKELETON_ROWS = 5;
 const DESKTOP_ONLY = { display: { xs: "none", sm: "table-cell" } } as const;
 
-type ApplicantsTableProps = {
+type ApplicantsTableProps = ApplicantActions & {
 	applicants: Applicant[] | undefined;
 	isLoading: boolean;
 	/** Older rows are shown while a new page or filter loads. */
 	isRefreshing: boolean;
-	onMove: (applicant: Applicant, target: ManualStage) => void;
-	pendingApplicantId: string | null;
-	onDownloadResume: (applicant: Applicant) => void;
-	downloadingApplicantId: string | null;
 };
 
 export function ApplicantsTable({
@@ -105,18 +99,11 @@ export function ApplicantsTable({
 											spacing={0.5}
 											sx={{ justifyContent: "flex-end" }}
 										>
-											{applicant.resume && (
-												<Tooltip title="Download resume">
-													<IconButton
-														size="small"
-														aria-label={`Download ${applicant.candidate.fullName}'s resume`}
-														loading={downloadingApplicantId === applicant.id}
-														onClick={() => onDownloadResume(applicant)}
-													>
-														<FileDownloadOutlined fontSize="small" />
-													</IconButton>
-												</Tooltip>
-											)}
+											<ResumeDownloadButton
+												applicant={applicant}
+												onDownload={onDownloadResume}
+												isDownloading={downloadingApplicantId === applicant.id}
+											/>
 											<ApplicantRowActions
 												applicant={applicant}
 												onMove={onMove}

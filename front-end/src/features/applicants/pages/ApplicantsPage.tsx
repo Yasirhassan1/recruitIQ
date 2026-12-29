@@ -1,5 +1,7 @@
 import GroupOutlined from "@mui/icons-material/GroupOutlined";
 import SearchOutlined from "@mui/icons-material/SearchOutlined";
+import ViewKanbanOutlined from "@mui/icons-material/ViewKanbanOutlined";
+import ViewListOutlined from "@mui/icons-material/ViewListOutlined";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -13,6 +15,8 @@ import Tab from "@mui/material/Tab";
 import TablePagination from "@mui/material/TablePagination";
 import Tabs from "@mui/material/Tabs";
 import TextField from "@mui/material/TextField";
+import ToggleButton from "@mui/material/ToggleButton";
+import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import Typography from "@mui/material/Typography";
 import { Link as RouterLink, useParams } from "react-router";
 import { jobEditPath } from "../../../app/paths";
@@ -33,6 +37,7 @@ import { useRecruiterJob } from "../../jobs/hooks/useRecruiterJobs";
 import type { Job } from "../../jobs/types";
 import { useFileDownload } from "../../resumes/hooks/useFileDownload";
 import { applicantsApi } from "../api/applicantsApi";
+import { ApplicantBoard } from "../board/ApplicantBoard";
 import { ApplicantsTable } from "../components/ApplicantsTable";
 import {
 	APPLICANT_PAGE_SIZE_OPTIONS,
@@ -43,7 +48,9 @@ import { useStageChange } from "../hooks/useStageChange";
 import { APPLICANT_SORT_LABELS, RECRUITER_STAGE_LABELS } from "../labels";
 import {
 	APPLICANT_SORTS,
+	type ApplicantActions,
 	type ApplicantSort,
+	type ApplicantView,
 	type StageCounts,
 } from "../types";
 
@@ -133,6 +140,36 @@ function EmptyState({ job, isFiltered, onClear }: EmptyStateProps) {
 	);
 }
 
+function ViewToggle({
+	view,
+	onChange,
+}: {
+	view: ApplicantView;
+	onChange: (view: ApplicantView) => void;
+}) {
+	return (
+		<ToggleButtonGroup
+			exclusive
+			size="small"
+			value={view}
+			aria-label="View"
+			onChange={(_, next: ApplicantView | null) => {
+				if (next) onChange(next);
+			}}
+			sx={{ ml: { sm: "auto" }, alignSelf: { xs: "flex-start", sm: "center" } }}
+		>
+			<ToggleButton value="list" sx={{ gap: 0.75, px: 1.5 }}>
+				<ViewListOutlined fontSize="small" />
+				List
+			</ToggleButton>
+			<ToggleButton value="board" sx={{ gap: 0.75, px: 1.5 }}>
+				<ViewKanbanOutlined fontSize="small" />
+				Board
+			</ToggleButton>
+		</ToggleButtonGroup>
+	);
+}
+
 function HeaderSkeleton() {
 	return (
 		<Stack spacing={1} sx={{ mb: 4 }} aria-busy="true" aria-label="Loading job">
@@ -152,10 +189,12 @@ function stageCount(
 
 export function ApplicantsPage() {
 	const { jobId = "" } = useParams();
-	const { params, update } = useApplicantListParams();
+	const { params, view, update } = useApplicantListParams();
+	const isBoard = view === "board";
 	// The job and its applicants load in parallel.
 	const jobQuery = useRecruiterJob(jobId);
-	const applicantsQuery = useApplicants(jobId, params);
+	// The board loads its own columns; the list query is only needed for the list.
+	const applicantsQuery = useApplicants(jobId, params, { enabled: !isBoard });
 	const countsQuery = useStageCounts(jobId, params.search);
 	const stageChange = useStageChange(jobId);
 	const resumeDownload = useFileDownload();
@@ -183,12 +222,25 @@ export function ApplicantsPage() {
 	}
 
 	const job = jobQuery.data;
-	const isFiltered = Boolean(params.status || params.search);
+	const isFiltered = Boolean((!isBoard && params.status) || params.search);
 	const clearFilters = () => {
 		setSearchInput("");
 		update({ status: undefined, search: "" });
 	};
-	const isEmpty = applicantsQuery.isSuccess && applicantsQuery.data.total === 0;
+	const isEmpty = isBoard
+		? countsQuery.isSuccess && countsQuery.data.total === 0
+		: applicantsQuery.isSuccess && applicantsQuery.data.total === 0;
+	const applicantActions: ApplicantActions = {
+		onMove: stageChange.move,
+		pendingApplicantId: stageChange.pendingApplicantId,
+		downloadingApplicantId: resumeDownload.pendingKey,
+		onDownloadResume: (applicant) =>
+			applicant.resume &&
+			resumeDownload.download({
+				key: applicant.id,
+				fetchUrl: () => applicantsApi.getResumeDownloadUrl(applicant.id),
+			}),
+	};
 
 	return (
 		<>
@@ -215,39 +267,43 @@ export function ApplicantsPage() {
 			)}
 
 			<Card>
-				<Tabs
-					value={params.status ?? ALL_STAGES}
-					onChange={(_, value: ApplicationStatus | typeof ALL_STAGES) =>
-						update({ status: value === ALL_STAGES ? undefined : value })
-					}
-					variant="scrollable"
-					allowScrollButtonsMobile
-					aria-label="Filter by stage"
-					sx={{ px: 1 }}
-				>
-					<Tab
-						value={ALL_STAGES}
-						label={
-							<TabLabel
-								label="All"
-								count={stageCount(countsQuery.data, ALL_STAGES)}
-							/>
-						}
-					/>
-					{APPLICATION_STATUSES.map((stage) => (
-						<Tab
-							key={stage}
-							value={stage}
-							label={
-								<TabLabel
-									label={RECRUITER_STAGE_LABELS[stage].label}
-									count={stageCount(countsQuery.data, stage)}
-								/>
+				{!isBoard && (
+					<>
+						<Tabs
+							value={params.status ?? ALL_STAGES}
+							onChange={(_, value: ApplicationStatus | typeof ALL_STAGES) =>
+								update({ status: value === ALL_STAGES ? undefined : value })
 							}
-						/>
-					))}
-				</Tabs>
-				<Divider />
+							variant="scrollable"
+							allowScrollButtonsMobile
+							aria-label="Filter by stage"
+							sx={{ px: 1 }}
+						>
+							<Tab
+								value={ALL_STAGES}
+								label={
+									<TabLabel
+										label="All"
+										count={stageCount(countsQuery.data, ALL_STAGES)}
+									/>
+								}
+							/>
+							{APPLICATION_STATUSES.map((stage) => (
+								<Tab
+									key={stage}
+									value={stage}
+									label={
+										<TabLabel
+											label={RECRUITER_STAGE_LABELS[stage].label}
+											count={stageCount(countsQuery.data, stage)}
+										/>
+									}
+								/>
+							))}
+						</Tabs>
+						<Divider />
+					</>
+				)}
 				<Stack
 					direction={{ xs: "column", sm: "row" }}
 					spacing={2}
@@ -286,10 +342,27 @@ export function ApplicantsPage() {
 							</MenuItem>
 						))}
 					</TextField>
+					<ViewToggle view={view} onChange={(next) => update({ view: next })} />
 				</Stack>
 				<Divider />
 
-				{applicantsQuery.isError ? (
+				{isBoard ? (
+					isEmpty && job ? (
+						<EmptyState
+							job={job}
+							isFiltered={isFiltered}
+							onClear={clearFilters}
+						/>
+					) : (
+						<ApplicantBoard
+							jobId={jobId}
+							search={params.search}
+							sort={params.sort}
+							counts={countsQuery.data}
+							actions={applicantActions}
+						/>
+					)
+				) : applicantsQuery.isError ? (
 					<Box sx={{ p: 2 }}>
 						<RetryAlert
 							message={getApiErrorMessage(
@@ -311,17 +384,7 @@ export function ApplicantsPage() {
 							applicants={applicantsQuery.data?.items}
 							isLoading={applicantsQuery.isPending || !job}
 							isRefreshing={applicantsQuery.isPlaceholderData}
-							onMove={stageChange.move}
-							pendingApplicantId={stageChange.pendingApplicantId}
-							downloadingApplicantId={resumeDownload.pendingKey}
-							onDownloadResume={(applicant) =>
-								applicant.resume &&
-								resumeDownload.download({
-									key: applicant.id,
-									fetchUrl: () =>
-										applicantsApi.getResumeDownloadUrl(applicant.id),
-								})
-							}
+							{...applicantActions}
 						/>
 						<TablePagination
 							component="div"
