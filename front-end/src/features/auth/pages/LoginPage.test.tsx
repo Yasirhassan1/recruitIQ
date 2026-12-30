@@ -1,6 +1,6 @@
 import { screen, within } from "@testing-library/react";
 import { delay, HttpResponse, http } from "msw";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { PATHS } from "../../../app/paths";
 import { tokenStorage } from "../../../lib/tokenStorage";
 import {
@@ -12,6 +12,7 @@ import {
 } from "../../../test/authFixtures";
 import { renderRoute } from "../../../test/renderWithProviders";
 import { apiUrl, server } from "../../../test/server";
+import { mockEmptyDashboards } from "../../dashboard/test/dashboardFixtures";
 
 function fields() {
 	return {
@@ -22,6 +23,8 @@ function fields() {
 }
 
 describe("LoginPage", () => {
+	beforeEach(() => mockEmptyDashboards());
+
 	it("shows validation errors without calling the API", async () => {
 		const { user } = renderRoute(PATHS.login);
 

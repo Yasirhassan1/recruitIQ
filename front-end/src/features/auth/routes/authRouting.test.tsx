@@ -1,6 +1,6 @@
 import { screen } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { PATHS } from "../../../app/paths";
 import { tokenStorage } from "../../../lib/tokenStorage";
 import {
@@ -13,6 +13,7 @@ import {
 } from "../../../test/authFixtures";
 import { renderRoute } from "../../../test/renderWithProviders";
 import { apiUrl, server } from "../../../test/server";
+import { mockEmptyDashboards } from "../../dashboard/test/dashboardFixtures";
 import { SESSION_ERROR_MESSAGE } from "./ProtectedRoute";
 
 async function expectSignInPage() {
@@ -22,6 +23,8 @@ async function expectSignInPage() {
 }
 
 describe("route protection", () => {
+	beforeEach(() => mockEmptyDashboards());
+
 	it("shows signed-out visitors the landing page at /", async () => {
 		const { router } = renderRoute(PATHS.home);
 

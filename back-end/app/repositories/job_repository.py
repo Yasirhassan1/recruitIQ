@@ -64,6 +64,14 @@ class JobRepository:
             conditions.append(_contains(Job.title, filters.search))
         return self._page(conditions, _SORT_COLUMNS[filters.sort], page)
 
+    def count_by_status(self, recruiter_id: uuid.UUID) -> dict[JobStatus, int]:
+        rows = self._session.execute(
+            select(Job.status, func.count())
+            .where(Job.recruiter_id == recruiter_id)
+            .group_by(Job.status)
+        ).all()
+        return {status: count for status, count in rows}
+
     def get_published(self, job_id: uuid.UUID) -> Job | None:
         statement = select(Job).where(
             Job.id == job_id, Job.status == JobStatus.PUBLISHED

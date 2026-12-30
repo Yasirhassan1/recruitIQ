@@ -1,11 +1,11 @@
 import uuid
 
-from sqlalchemy import ColumnElement, func, or_, select, update
+from sqlalchemy import ColumnElement, Select, func, or_, select, update
 from sqlalchemy.orm import Session, selectinload
 
 from app.models.application import Application, ApplicationStatus
 from app.models.application_score import ApplicationScore
-from app.models.job import Job
+from app.models.job import Job, JobStatus
 from app.models.user import User
 from app.schemas.application import (
     ApplicantFilters,
@@ -29,6 +29,11 @@ _RECRUITER_VIEW = (
     selectinload(Application.resume),
     selectinload(Application.score),
 )
+# The recruiter's dashboard lists applicants across jobs, so it names the job.
+_DASHBOARD_VIEW = (*_RECRUITER_VIEW, selectinload(Application.job))
+
+# Stages where the recruiter has not decided yet.
+_AWAITING_REVIEW = (ApplicationStatus.NEW, ApplicationStatus.AI_SCREENED)
 
 
 def _applicant_search(search: str | None) -> list[ColumnElement[bool]]:
@@ -163,10 +168,70 @@ class ApplicationRepository:
     def count_by_status(
         self, job_id: uuid.UUID, search: str | None
     ) -> dict[ApplicationStatus, int]:
-        rows = self._session.execute(
+        return self._count_by_status(
             select(Application.status, func.count())
             .join(User, User.id == Application.candidate_id)
             .where(Application.job_id == job_id, *_applicant_search(search))
-            .group_by(Application.status)
-        ).all()
+        )
+
+    def count_by_status_for_recruiter(
+        self, recruiter_id: uuid.UUID
+    ) -> dict[ApplicationStatus, int]:
+        """Applicants per stage across all of the recruiter's jobs."""
+        return self._count_by_status(
+            select(Application.status, func.count())
+            .join(Job, Job.id == Application.job_id)
+            .where(Job.recruiter_id == recruiter_id)
+        )
+
+    def count_by_status_for_candidate(
+        self, candidate_id: uuid.UUID
+    ) -> dict[ApplicationStatus, int]:
+        return self._count_by_status(
+            select(Application.status, func.count()).where(
+                Application.candidate_id == candidate_id
+            )
+        )
+
+    def top_matches_to_review(
+        self, recruiter_id: uuid.UUID, limit: int
+    ) -> list[Application]:
+        """The best-scored applicants still awaiting a decision, on the
+        recruiter's open jobs. Unscored applicants are left out."""
+        statement = (
+            select(Application)
+            .join(Job, Job.id == Application.job_id)
+            .join(ApplicationScore, ApplicationScore.application_id == Application.id)
+            .options(*_DASHBOARD_VIEW)
+            .where(
+                Job.recruiter_id == recruiter_id,
+                Job.status == JobStatus.PUBLISHED,
+                Application.status.in_(_AWAITING_REVIEW),
+            )
+            .order_by(
+                ApplicationScore.overall.desc(),
+                Application.created_at.desc(),
+                Application.id,
+            )
+            .limit(limit)
+        )
+        return list(self._session.scalars(statement))
+
+    def recent_for_recruiter(
+        self, recruiter_id: uuid.UUID, limit: int
+    ) -> list[Application]:
+        statement = (
+            select(Application)
+            .join(Job, Job.id == Application.job_id)
+            .options(*_DASHBOARD_VIEW)
+            .where(Job.recruiter_id == recruiter_id)
+            .order_by(Application.created_at.desc(), Application.id)
+            .limit(limit)
+        )
+        return list(self._session.scalars(statement))
+
+    def _count_by_status(
+        self, statement: Select[tuple[ApplicationStatus, int]]
+    ) -> dict[ApplicationStatus, int]:
+        rows = self._session.execute(statement.group_by(Application.status)).all()
         return {status: count for status, count in rows}

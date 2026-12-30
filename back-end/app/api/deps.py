@@ -12,6 +12,7 @@ from app.models.user import User, UserRole
 from app.services.applicant_service import ApplicantService
 from app.services.application_service import ApplicationService
 from app.services.auth_service import AuthService
+from app.services.dashboard_service import DashboardService
 from app.services.job_board_service import JobBoardService
 from app.services.job_service import JobService
 from app.services.resume_service import ResumeService
@@ -111,3 +112,10 @@ def get_resume_service(session: SessionDep, storage: FileStorageDep) -> ResumeSe
 
 
 ResumeServiceDep = Annotated[ResumeService, Depends(get_resume_service)]
+
+
+def get_dashboard_service(session: SessionDep) -> DashboardService:
+    return DashboardService(session)
+
+
+DashboardServiceDep = Annotated[DashboardService, Depends(get_dashboard_service)]

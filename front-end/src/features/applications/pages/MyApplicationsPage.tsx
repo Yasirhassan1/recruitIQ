@@ -4,97 +4,21 @@ import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
 import Divider from "@mui/material/Divider";
-import Link from "@mui/material/Link";
 import Pagination from "@mui/material/Pagination";
 import Skeleton from "@mui/material/Skeleton";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { Fragment } from "react";
 import { Link as RouterLink, useSearchParams } from "react-router";
-import { jobDetailsPath, PATHS } from "../../../app/paths";
+import { PATHS } from "../../../app/paths";
 import { PageHeader } from "../../../components/layout/PageHeader";
 import { getApiErrorMessage } from "../../../lib/api/apiError";
-import { formatDate } from "../../../lib/format/formatDate";
 import { readPositiveInt, writeParam } from "../../../lib/searchParams";
-import {
-	EMPLOYMENT_TYPE_LABELS,
-	WORKPLACE_TYPE_LABELS,
-} from "../../jobs/labels";
-import { ApplicationStatusChip } from "../components/ApplicationStatusChip";
+import { ApplicationRow } from "../components/ApplicationRow";
 import { useMyApplications } from "../hooks/useApplications";
-import { CANDIDATE_STAGE_COPY } from "../labels";
-import type { Application } from "../types";
 
 const PAGE_SIZE = 10;
 const SKELETON_ROWS = 3;
-
-function jobSummary(application: Application): string {
-	const { job } = application;
-	return [
-		EMPLOYMENT_TYPE_LABELS[job.employmentType],
-		WORKPLACE_TYPE_LABELS[job.workplaceType],
-		job.location,
-	]
-		.filter(Boolean)
-		.join(" · ");
-}
-
-function ApplicationRow({ application }: { application: Application }) {
-	const { job, status } = application;
-	return (
-		<Stack
-			component="li"
-			direction={{ xs: "column", sm: "row" }}
-			spacing={{ xs: 1.5, sm: 3 }}
-			sx={{ p: { xs: 2, sm: 3 }, justifyContent: "space-between" }}
-		>
-			<Stack spacing={0.5} sx={{ minWidth: 0 }}>
-				<Typography variant="subtitle1" component="h2" sx={{ fontWeight: 600 }}>
-					{job.isOpen ? (
-						<Link
-							component={RouterLink}
-							to={jobDetailsPath(job.id)}
-							color="inherit"
-							underline="hover"
-							sx={{ overflowWrap: "anywhere" }}
-						>
-							{job.title}
-						</Link>
-					) : (
-						// A closed job's page is gone; the title stays for the record.
-						<Box component="span" sx={{ overflowWrap: "anywhere" }}>
-							{job.title}
-						</Box>
-					)}
-				</Typography>
-				<Typography variant="body2" color="textSecondary">
-					{jobSummary(application)}
-				</Typography>
-				<Typography variant="body2" color="textSecondary">
-					Applied {formatDate(application.appliedAt)}
-					{!job.isOpen && " · This job is closed"}
-				</Typography>
-			</Stack>
-			<Stack
-				spacing={0.75}
-				sx={{
-					alignItems: { sm: "flex-end" },
-					flexShrink: 0,
-					maxWidth: { sm: 280 },
-				}}
-			>
-				<ApplicationStatusChip status={status} />
-				<Typography
-					variant="body2"
-					color="textSecondary"
-					sx={{ textAlign: { sm: "right" } }}
-				>
-					{CANDIDATE_STAGE_COPY[status].description}
-				</Typography>
-			</Stack>
-		</Stack>
-	);
-}
 
 function EmptyState() {
 	return (

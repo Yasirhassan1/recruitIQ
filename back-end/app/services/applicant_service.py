@@ -51,7 +51,7 @@ class ApplicantService:
         self._require_own_job(recruiter, job_id)
         applications, total = self._applications.list_for_job(job_id, filters, page)
         return Page[ApplicantResponse](
-            items=self._responses(applications),
+            items=applicant_responses(self._tasks, applications),
             total=total,
             page=page.page,
             page_size=page.page_size,
@@ -88,7 +88,7 @@ class ApplicantService:
                 "to_status": target.value,
             },
         )
-        (response,) = self._responses([application])
+        (response,) = applicant_responses(self._tasks, [application])
         return response
 
     def screening(
@@ -103,7 +103,7 @@ class ApplicantService:
             else None
         )
         return ApplicantScreening(
-            state=self._states([application])[application.id],
+            state=screening_states(self._tasks, [application])[application.id],
             score=(
                 ApplicationScoreResponse.model_validate(application.score)
                 if application.score is not None
@@ -124,39 +124,6 @@ class ApplicantService:
             raise NotFoundError("This applicant has no resume")
         return resume_download_link(self._storage, application.resume)
 
-    def _states(
-        self, applications: list[Application]
-    ) -> dict[uuid.UUID, ScreeningState]:
-        waiting = [
-            a.id for a in applications if a.score is None and a.resume_id is not None
-        ]
-        failed = self._tasks.failed_targets(AiTaskKind.SCORE_APPLICATION, waiting)
-
-        def state(application: Application) -> ScreeningState:
-            if application.score is not None:
-                return ScreeningState.COMPLETE
-            if application.resume_id is None:
-                return ScreeningState.UNAVAILABLE
-            if application.id in failed:
-                return ScreeningState.FAILED
-            return ScreeningState.IN_PROGRESS
-
-        return {application.id: state(application) for application in applications}
-
-    def _responses(self, applications: list[Application]) -> list[ApplicantResponse]:
-        states = self._states(applications)
-        return [
-            ApplicantResponse.model_validate(application).model_copy(
-                update={
-                    "match_score": (
-                        application.score.overall if application.score else None
-                    ),
-                    "screening": states[application.id],
-                }
-            )
-            for application in applications
-        ]
-
     def _require_own_job(self, recruiter: User, job_id: uuid.UUID) -> None:
         # Another recruiter's job is reported as missing, as everywhere else.
         if self._jobs.get_for_recruiter(job_id, recruiter.id) is None:
@@ -169,6 +136,46 @@ class ApplicantService:
         if application is None:
             raise NotFoundError(APPLICATION_NOT_FOUND_MESSAGE)
         return application
+
+
+def screening_states(
+    tasks: AiTaskRepository, applications: list[Application]
+) -> dict[uuid.UUID, ScreeningState]:
+    """Where each application's AI screening stands, for its match badge."""
+    waiting = [
+        a.id for a in applications if a.score is None and a.resume_id is not None
+    ]
+    failed = tasks.failed_targets(AiTaskKind.SCORE_APPLICATION, waiting)
+
+    def state(application: Application) -> ScreeningState:
+        if application.score is not None:
+            return ScreeningState.COMPLETE
+        if application.resume_id is None:
+            return ScreeningState.UNAVAILABLE
+        if application.id in failed:
+            return ScreeningState.FAILED
+        return ScreeningState.IN_PROGRESS
+
+    return {application.id: state(application) for application in applications}
+
+
+def applicant_responses[R: ApplicantResponse](
+    tasks: AiTaskRepository,
+    applications: list[Application],
+    response_type: type[R] = ApplicantResponse,
+) -> list[R]:
+    """Applications as the recruiter sees them, with match score and screening
+    state. The applications must be loaded with their score."""
+    states = screening_states(tasks, applications)
+    return [
+        response_type.model_validate(application).model_copy(
+            update={
+                "match_score": application.score.overall if application.score else None,
+                "screening": states[application.id],
+            }
+        )
+        for application in applications
+    ]
 
 
 def _stage_name(status: ApplicationStatus) -> str:

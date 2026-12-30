@@ -1,7 +1,7 @@
 import { screen } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { PATHS, registerPath } from "../../../app/paths";
 import { tokenStorage } from "../../../lib/tokenStorage";
 import {
@@ -13,6 +13,7 @@ import {
 } from "../../../test/authFixtures";
 import { renderRoute } from "../../../test/renderWithProviders";
 import { apiUrl, server } from "../../../test/server";
+import { mockEmptyDashboards } from "../../dashboard/test/dashboardFixtures";
 
 type FormInput = {
 	fullName?: string;
@@ -71,6 +72,8 @@ function expectSelectedRole(role: "candidate" | "recruiter") {
 }
 
 describe("RegisterPage", () => {
+	beforeEach(() => mockEmptyDashboards());
+
 	it.each(["candidate", "recruiter"] as const)(
 		"preselects the %s account type from the link",
 		(role) => {

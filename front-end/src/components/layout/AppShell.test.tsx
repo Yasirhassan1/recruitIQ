@@ -1,6 +1,7 @@
 import { screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { PATHS } from "../../app/paths";
+import { mockEmptyDashboards } from "../../features/dashboard/test/dashboardFixtures";
 import { tokenStorage } from "../../lib/tokenStorage";
 import { signInAs } from "../../test/authFixtures";
 import { renderRoute } from "../../test/renderWithProviders";
@@ -19,6 +20,8 @@ async function renderSignedIn(role: "candidate" | "recruiter" = "recruiter") {
 }
 
 describe("AppShell", () => {
+	beforeEach(() => mockEmptyDashboards());
+
 	it("shows the user's initials and details in the account menu", async () => {
 		const { user } = await renderSignedIn("recruiter");
 		const menuButton = screen.getByRole("button", { name: "Account menu" });
