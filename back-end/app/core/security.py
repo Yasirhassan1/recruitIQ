@@ -23,6 +23,22 @@ class InvalidTokenError(Exception):
 class TokenPayload:
     user_id: uuid.UUID
     role: str
+    # Which password the token was issued under; see password_version().
+    password_version: int | None = None
+
+
+_EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
+
+
+def password_version(changed_at: datetime | None) -> int | None:
+    """Identifies a user's current password by when it was last changed, in
+    whole microseconds. None until the password is first changed."""
+    if changed_at is None:
+        return None
+    # SQLite returns naive datetimes; the column always holds UTC.
+    if changed_at.tzinfo is None:
+        changed_at = changed_at.replace(tzinfo=UTC)
+    return (changed_at - _EPOCH) // timedelta(microseconds=1)
 
 
 def hash_password(password: str) -> str:
@@ -45,15 +61,18 @@ def create_access_token(
     algorithm: str,
     expires_delta: timedelta,
     now: datetime | None = None,
+    password_version: int | None = None,
 ) -> str:
     issued_at = now or datetime.now(UTC)
-    claims = {
+    claims: dict[str, object] = {
         "sub": str(user_id),
         "role": role,
         "type": ACCESS_TOKEN_TYPE,
         "iat": issued_at,
         "exp": issued_at + expires_delta,
     }
+    if password_version is not None:
+        claims["pwv"] = password_version
     return jwt.encode(claims, secret_key, algorithm=algorithm)
 
 
@@ -76,4 +95,12 @@ def decode_access_token(token: str, *, secret_key: str, algorithm: str) -> Token
     except (ValueError, TypeError) as exc:
         raise InvalidTokenError("Invalid subject claim") from exc
 
-    return TokenPayload(user_id=user_id, role=str(claims.get("role", "")))
+    version = claims.get("pwv")
+    if version is not None and type(version) is not int:
+        raise InvalidTokenError("Invalid password version claim")
+
+    return TokenPayload(
+        user_id=user_id,
+        role=str(claims.get("role", "")),
+        password_version=version,
+    )

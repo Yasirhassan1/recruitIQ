@@ -1,4 +1,5 @@
 import Logout from "@mui/icons-material/Logout";
+import SettingsOutlined from "@mui/icons-material/SettingsOutlined";
 import Avatar from "@mui/material/Avatar";
 import Box from "@mui/material/Box";
 import Divider from "@mui/material/Divider";
@@ -8,6 +9,8 @@ import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
 import Typography from "@mui/material/Typography";
 import { useId, useState } from "react";
+import { Link as RouterLink } from "react-router";
+import { getSettingsPath } from "../../app/paths";
 import { useAuth, useCurrentUser } from "../../features/auth/context/useAuth";
 import type { UserRole } from "../../features/auth/types";
 
@@ -76,6 +79,16 @@ export function UserMenu() {
 					</Typography>
 				</Box>
 				<Divider />
+				<MenuItem
+					component={RouterLink}
+					to={getSettingsPath(user.role)}
+					onClick={() => setAnchor(null)}
+				>
+					<ListItemIcon>
+						<SettingsOutlined fontSize="small" />
+					</ListItemIcon>
+					Settings
+				</MenuItem>
 				<MenuItem onClick={logout}>
 					<ListItemIcon>
 						<Logout fontSize="small" />

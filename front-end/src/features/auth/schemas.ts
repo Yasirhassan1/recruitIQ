@@ -15,7 +15,7 @@ const emailSchema = z
 	.max(EMAIL_MAX_LENGTH, "Email is too long")
 	.pipe(z.email("Enter a valid email address"));
 
-const newPasswordSchema = z
+export const newPasswordSchema = z
 	.string()
 	.min(
 		PASSWORD_MIN_LENGTH,
@@ -28,6 +28,12 @@ const newPasswordSchema = z
 	.regex(/\p{L}/u, "Password must contain at least one letter")
 	.regex(/\p{Nd}/u, "Password must contain at least one number");
 
+export const fullNameSchema = z
+	.string()
+	.trim()
+	.min(1, "Full name is required")
+	.max(FULL_NAME_MAX_LENGTH, "Full name is too long");
+
 export const loginSchema = z.object({
 	email: emailSchema,
 	password: z.string().min(1, "Password is required"),
@@ -35,11 +41,7 @@ export const loginSchema = z.object({
 
 export const registerSchema = z
 	.object({
-		fullName: z
-			.string()
-			.trim()
-			.min(1, "Full name is required")
-			.max(FULL_NAME_MAX_LENGTH, "Full name is too long"),
+		fullName: fullNameSchema,
 		email: emailSchema,
 		role: z.enum(USER_ROLES, { error: "Choose an account type" }),
 		password: newPasswordSchema,

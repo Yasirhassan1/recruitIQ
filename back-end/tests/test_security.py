@@ -111,6 +111,27 @@ class TestAccessToken:
         with pytest.raises(InvalidTokenError, match="subject"):
             _decode(token)
 
+    def test_password_version_round_trips(self) -> None:
+        assert _decode(_token()).password_version is None
+        assert _decode(
+            _token(password_version=1_798_000_000_000_001)
+        ).password_version == (1_798_000_000_000_001)
+
+    @pytest.mark.parametrize("version", ["1798000000", 1.5, True, [1]])
+    def test_non_integer_password_version_is_rejected(self, version: object) -> None:
+        now = datetime.now(UTC)
+        claims = {
+            "sub": str(uuid.uuid4()),
+            "type": "access",
+            "iat": now,
+            "exp": now + ONE_HOUR,
+            "pwv": version,
+        }
+        token = jwt.encode(claims, TEST_JWT_SECRET, algorithm=ALGORITHM)
+
+        with pytest.raises(InvalidTokenError, match="password version"):
+            _decode(token)
+
     @pytest.mark.parametrize("missing_claim", ["sub", "exp", "iat", "type"])
     def test_missing_required_claim_is_rejected(self, missing_claim: str) -> None:
         now = datetime.now(UTC)

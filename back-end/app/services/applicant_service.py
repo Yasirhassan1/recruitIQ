@@ -9,9 +9,13 @@ from app.models.application import MANUAL_TRANSITIONS, Application, ApplicationS
 from app.models.user import User
 from app.repositories.ai_task_repository import AiTaskRepository
 from app.repositories.application_repository import ApplicationRepository
+from app.repositories.candidate_profile_repository import (
+    CandidateProfileRepository,
+)
 from app.repositories.job_repository import JobRepository
 from app.repositories.resume_profile_repository import ResumeProfileRepository
 from app.schemas.application import ApplicantFilters, ApplicantResponse, StageCounts
+from app.schemas.candidate_profile import CandidateProfileResponse
 from app.schemas.common import Page, PageParams
 from app.schemas.resume import DownloadLinkResponse
 from app.schemas.screening import (
@@ -39,6 +43,7 @@ class ApplicantService:
         self._applications = ApplicationRepository(session)
         self._jobs = JobRepository(session)
         self._profiles = ResumeProfileRepository(session)
+        self._candidate_profiles = CandidateProfileRepository(session)
         self._tasks = AiTaskRepository(session)
 
     def list_applicants(
@@ -114,7 +119,14 @@ class ApplicantService:
                 if profile is not None
                 else None
             ),
+            candidate_profile=self._candidate_profile(application),
         )
+
+    def _candidate_profile(self, application: Application) -> CandidateProfileResponse:
+        profile = self._candidate_profiles.get(application.candidate_id)
+        if profile is None:
+            return CandidateProfileResponse()
+        return CandidateProfileResponse.model_validate(profile)
 
     def resume_download_link(
         self, recruiter: User, application_id: uuid.UUID

@@ -16,6 +16,7 @@ import { getApiErrorMessage } from "../../../lib/api/apiError";
 import type { StageCounts } from "../../applicants/types";
 import { ApplicationRow } from "../../applications/components/ApplicationRow";
 import { useCurrentUser } from "../../auth/context/useAuth";
+import { ProfileSummaryCard } from "../../profile/components/ProfileSummaryCard";
 import { DashboardSection, SectionEmpty } from "../components/DashboardSection";
 import { NewestJobs } from "../components/NewestJobs";
 import { ResumeSummaryCard } from "../components/ResumeSummaryCard";
@@ -162,6 +163,7 @@ export function CandidateDashboardPage() {
 							/>
 						</DashboardSection>
 						<Stack spacing={3} sx={{ minWidth: 0 }}>
+							<ProfileSummaryCard />
 							<ResumeSummaryCard resumes={dashboard?.resumes} />
 							<NewestJobs />
 						</Stack>

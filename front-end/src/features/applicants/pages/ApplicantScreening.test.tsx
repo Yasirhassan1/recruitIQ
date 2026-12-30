@@ -7,7 +7,11 @@ import { renderRoute } from "../../../test/renderWithProviders";
 import { apiUrl, server } from "../../../test/server";
 import { makeJobDto, mockRecruiterJobsApi } from "../../jobs/test/jobFixtures";
 import type { ApplicantDto } from "../api/applicantsApi";
-import { makeApplicantDto, mockApplicantsApi } from "../test/applicantFixtures";
+import {
+	EMPTY_CANDIDATE_PROFILE_DTO,
+	makeApplicantDto,
+	mockApplicantsApi,
+} from "../test/applicantFixtures";
 
 // Refresh quickly, so waiting for screening to finish takes milliseconds.
 vi.mock("../../screening/polling", () => ({
@@ -231,11 +235,62 @@ describe("AI screening on the applicants page", () => {
 		api.releaseMoves();
 	});
 
+	it("shows how to reach the applicant, from their email and profile", async () => {
+		const { user } = setup([scored]);
+
+		const drawer = await openMatch(user, "Zara Ali", 72);
+
+		const contact = within(
+			await drawer.findByRole("list", { name: "Contact details" }),
+		);
+		expect(
+			contact.getByRole("link", { name: "zara@example.com" }),
+		).toHaveAttribute("href", "mailto:zara@example.com");
+		expect(contact.getByText("Lahore, Pakistan")).toBeVisible();
+		expect(
+			contact.getByRole("link", {
+				name: "LinkedIn: linkedin.com/in/cara-lee (opens in a new tab)",
+			}),
+		).toHaveAttribute("href", "https://www.linkedin.com/in/cara-lee/");
+		expect(
+			drawer.getByText(
+				"Frontend engineer focused on accessible design systems",
+			),
+		).toBeVisible();
+	});
+
+	it("shows only the email of an applicant without a profile", async () => {
+		const { user } = setup([scored]);
+		server.use(
+			http.get(apiUrl("/recruiter/applications/:id/screening"), () =>
+				HttpResponse.json({
+					state: "in_progress",
+					score: null,
+					profile: null,
+					candidate_profile: EMPTY_CANDIDATE_PROFILE_DTO,
+				}),
+			),
+		);
+
+		const drawer = await openMatch(user, "Zara Ali", 72);
+
+		const contact = within(
+			await drawer.findByRole("list", { name: "Contact details" }),
+		);
+		expect(contact.getAllByRole("listitem")).toHaveLength(1);
+		expect(contact.getByText("zara@example.com")).toBeVisible();
+	});
+
 	it("says when screening is still running for the open applicant", async () => {
 		const { user } = setup([scored]);
 		server.use(
 			http.get(apiUrl("/recruiter/applications/:id/screening"), () =>
-				HttpResponse.json({ state: "in_progress", score: null, profile: null }),
+				HttpResponse.json({
+					state: "in_progress",
+					score: null,
+					profile: null,
+					candidate_profile: EMPTY_CANDIDATE_PROFILE_DTO,
+				}),
 			),
 		);
 

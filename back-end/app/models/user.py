@@ -34,6 +34,11 @@ class User(Base):
         )
     )
     is_active: Mapped[bool] = mapped_column(default=True, server_default=true())
+    # Identifies the current password in access tokens (see
+    # security.password_version), so changing it signs out other sessions.
+    password_changed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True)
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )

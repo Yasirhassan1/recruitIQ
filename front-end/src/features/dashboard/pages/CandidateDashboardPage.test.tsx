@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { jobDetailsPath, PATHS } from "../../../app/paths";
 import { formatDate } from "../../../lib/format/formatDate";
 import { signInAs } from "../../../test/authFixtures";
@@ -9,6 +9,10 @@ import {
 	makePublishedJobDto,
 	mockJobBoardApi,
 } from "../../jobs/test/jobFixtures";
+import {
+	FILLED_PROFILE_DTO,
+	mockCandidateProfileApi,
+} from "../../profile/test/profileFixtures";
 import {
 	makeCandidateDashboardDto,
 	mockDashboardApi,
@@ -79,6 +83,10 @@ async function loaded() {
 		).toHaveAttribute("aria-busy", "false"),
 	);
 }
+
+beforeEach(() => {
+	mockCandidateProfileApi();
+});
 
 describe("CandidateDashboardPage", () => {
 	it("greets the candidate and links to the job board", async () => {
@@ -205,6 +213,55 @@ describe("CandidateDashboardPage", () => {
 		expect(
 			await screen.findByText("There are no open jobs right now."),
 		).toBeInTheDocument();
+	});
+
+	it("asks a candidate with an empty profile to complete it", async () => {
+		mockDashboardApi({ candidate: makeCandidateDashboardDto() });
+		mockJobBoardApi([]);
+		renderDashboard();
+
+		const card = await screen.findByRole("region", { name: "Your profile" });
+		expect(
+			await within(card).findByRole("link", { name: "Complete your profile" }),
+		).toHaveAttribute("href", PATHS.candidateProfile);
+		expect(
+			within(card).queryByRole("link", { name: "Edit" }),
+		).not.toBeInTheDocument();
+	});
+
+	it("shows the headline and location of a filled-in profile", async () => {
+		mockCandidateProfileApi({ profile: FILLED_PROFILE_DTO });
+		mockDashboardApi({ candidate: makeCandidateDashboardDto() });
+		mockJobBoardApi([]);
+		renderDashboard();
+
+		const card = await screen.findByRole("region", { name: "Your profile" });
+		expect(await within(card).findByText("Frontend engineer")).toBeVisible();
+		expect(within(card).getByText("Skardu, Pakistan")).toBeVisible();
+		expect(within(card).getByRole("link", { name: "Edit" })).toHaveAttribute(
+			"href",
+			PATHS.candidateProfile,
+		);
+		expect(
+			within(card).queryByRole("link", { name: "Complete your profile" }),
+		).not.toBeInTheDocument();
+	});
+
+	it("lets the candidate retry when their profile fails to load", async () => {
+		const requests = mockCandidateProfileApi({ profile: null });
+		mockDashboardApi({ candidate: makeCandidateDashboardDto() });
+		mockJobBoardApi([]);
+		const { user } = renderDashboard();
+
+		const card = await screen.findByRole("region", { name: "Your profile" });
+		expect(
+			await within(card).findByText(/We couldn't load your profile/),
+		).toBeVisible();
+		mockCandidateProfileApi({ profile: FILLED_PROFILE_DTO });
+		await user.click(within(card).getByRole("button", { name: "Retry" }));
+
+		expect(await within(card).findByText("Frontend engineer")).toBeVisible();
+		expect(requests.gets).toBe(1);
 	});
 
 	it("reports a failed load and retries", async () => {

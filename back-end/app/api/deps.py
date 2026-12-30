@@ -9,9 +9,11 @@ from app.core.config import API_V1_PREFIX, Settings
 from app.core.exceptions import AuthenticationError, PermissionDeniedError
 from app.db.session import get_db
 from app.models.user import User, UserRole
+from app.services.account_service import AccountService
 from app.services.applicant_service import ApplicantService
 from app.services.application_service import ApplicationService
 from app.services.auth_service import AuthService
+from app.services.candidate_profile_service import CandidateProfileService
 from app.services.dashboard_service import DashboardService
 from app.services.job_board_service import JobBoardService
 from app.services.job_service import JobService
@@ -119,3 +121,19 @@ def get_dashboard_service(session: SessionDep) -> DashboardService:
 
 
 DashboardServiceDep = Annotated[DashboardService, Depends(get_dashboard_service)]
+
+
+def get_account_service(session: SessionDep, settings: SettingsDep) -> AccountService:
+    return AccountService(session, settings)
+
+
+AccountServiceDep = Annotated[AccountService, Depends(get_account_service)]
+
+
+def get_candidate_profile_service(session: SessionDep) -> CandidateProfileService:
+    return CandidateProfileService(session)
+
+
+CandidateProfileServiceDep = Annotated[
+    CandidateProfileService, Depends(get_candidate_profile_service)
+]

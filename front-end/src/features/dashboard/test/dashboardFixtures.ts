@@ -8,6 +8,7 @@ import {
 import type { StageCounts } from "../../applicants/types";
 import type { ApplicationStatus } from "../../applications/types";
 import { mockJobBoardApi } from "../../jobs/test/jobFixtures";
+import { mockCandidateProfileApi } from "../../profile/test/profileFixtures";
 import type {
 	CandidateDashboardDto,
 	DashboardApplicantDto,
@@ -138,4 +139,5 @@ export function mockEmptyDashboards() {
 		candidate: makeCandidateDashboardDto(),
 	});
 	mockJobBoardApi([]);
+	mockCandidateProfileApi();
 }

@@ -4,6 +4,7 @@ from enum import StrEnum
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.models.education import EducationLevel
+from app.schemas.candidate_profile import CandidateProfileResponse
 
 
 class ScreeningState(StrEnum):
@@ -85,8 +86,13 @@ class ApplicationScoreResponse(BaseModel):
 
 
 class ApplicantScreening(BaseModel):
-    """Everything AI screening knows about one applicant."""
+    """Everything the recruiter's applicant panel shows: the AI screening and
+    what the candidate wrote about themselves."""
 
     state: ScreeningState
     score: ApplicationScoreResponse | None = None
     profile: ResumeProfileResponse | None = None
+    candidate_profile: CandidateProfileResponse = Field(
+        default_factory=CandidateProfileResponse,
+        description="What the candidate wrote about themselves; fields may be null",
+    )

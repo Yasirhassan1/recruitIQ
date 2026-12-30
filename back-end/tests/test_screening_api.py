@@ -15,6 +15,15 @@ from app.models.user import User, UserRole
 from tests.conftest import ApplicationFactory, JobFactory, ResumeFactory, UserFactory
 from tests.helpers import auth_headers
 
+EMPTY_CANDIDATE_PROFILE = {
+    "headline": None,
+    "location": None,
+    "phone": None,
+    "linkedin_url": None,
+    "website_url": None,
+    "updated_at": None,
+}
+
 WEIGHTS = {"skills": 0.45, "experience": 0.25, "education": 0.15, "semantic": 0.15}
 
 
@@ -266,6 +275,7 @@ class TestApplicantScreening:
             "state": "in_progress",
             "score": None,
             "profile": None,
+            "candidate_profile": EMPTY_CANDIDATE_PROFILE,
         }
 
     def test_another_recruiters_applicant_is_not_found(

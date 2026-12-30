@@ -1,4 +1,8 @@
 import { apiClient } from "../../../lib/api/client";
+import {
+	type CandidateProfileDto,
+	toCandidateProfile,
+} from "../../profile/api/candidateProfileApi";
 import type {
 	ApplicantScreening,
 	ApplicationScore,
@@ -50,6 +54,7 @@ export type ApplicantScreeningDto = {
 	state: ScreeningState;
 	score: ApplicationScoreDto | null;
 	profile: ResumeProfileDto | null;
+	candidate_profile: CandidateProfileDto;
 };
 
 export type ResumeProfileStatusDto = {
@@ -106,6 +111,7 @@ export const screeningApi = {
 			state: data.state,
 			score: data.score ? toApplicationScore(data.score) : null,
 			profile: data.profile ? toResumeProfile(data.profile) : null,
+			candidateProfile: toCandidateProfile(data.candidate_profile),
 		};
 	},
 

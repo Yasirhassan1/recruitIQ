@@ -97,6 +97,25 @@ def test_resumes_migration_is_reversible(alembic_config: Config) -> None:
     assert "resumes" not in tables
 
 
+def test_account_settings_migration_is_reversible(alembic_config: Config) -> None:
+    database_url = alembic_config.attributes["database_url"]
+    command.upgrade(alembic_config, "head")
+
+    command.downgrade(alembic_config, "0006_add_ai_screening")
+
+    engine = create_engine(database_url)
+    try:
+        inspector = inspect(engine)
+        columns = {column["name"] for column in inspector.get_columns("users")}
+        tables = set(inspector.get_table_names())
+    finally:
+        engine.dispose()
+    assert "password_changed_at" not in columns
+    assert "candidate_profiles" not in tables
+
+    command.upgrade(alembic_config, "head")
+
+
 def test_running_migrations_keeps_existing_loggers_enabled(
     alembic_config: Config,
 ) -> None:

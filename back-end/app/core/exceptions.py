@@ -5,7 +5,7 @@ Every error response has the same shape:
 """
 
 import logging
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 from datetime import timedelta
 from typing import Any, ClassVar
 
@@ -70,6 +70,13 @@ class AuthenticationError(AppError):
     headers: ClassVar[dict[str, str] | None] = {"WWW-Authenticate": "Bearer"}
 
 
+class IncorrectPasswordError(AppError):
+    """The current password given to confirm an account change is wrong."""
+
+    status_code = status.HTTP_400_BAD_REQUEST
+    code = "incorrect_password"
+
+
 class PermissionDeniedError(AppError):
     status_code = status.HTTP_403_FORBIDDEN
     code = "permission_denied"
@@ -107,11 +114,19 @@ async def _handle_app_error(_: Request, exc: Exception) -> JSONResponse:
     return _error_response(exc.status_code, exc.code, exc.message, headers=exc.headers)
 
 
+def _message(error: Mapping[str, Any]) -> str:
+    """Pydantic prefixes our own validators' messages with "Value error, "; users
+    should see just the message."""
+    if error["type"] == "value_error":
+        return str(error.get("ctx", {}).get("error", error["msg"]))
+    return str(error["msg"])
+
+
 async def _handle_validation_error(_: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, RequestValidationError)
     # Drop "input" so submitted values (e.g. passwords) are never echoed back.
     details = [
-        {"field": ".".join(str(part) for part in err["loc"]), "message": err["msg"]}
+        {"field": ".".join(str(part) for part in err["loc"]), "message": _message(err)}
         for err in exc.errors()
     ]
     return _error_response(

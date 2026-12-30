@@ -6,11 +6,14 @@ export const PATHS = {
 	register: "/register",
 	recruiterHome: "/recruiter",
 	recruiterJobs: "/recruiter/jobs",
+	recruiterSettings: "/recruiter/settings",
 	newJob: "/recruiter/jobs/new",
 	candidateHome: "/candidate",
 	jobBoard: "/candidate/jobs",
 	myApplications: "/candidate/applications",
 	resumes: "/candidate/resumes",
+	candidateProfile: "/candidate/profile",
+	candidateSettings: "/candidate/settings",
 } as const;
 
 /** Route pattern for the edit page; build links with `jobEditPath`. */
@@ -47,6 +50,16 @@ export function registerPath(role?: UserRole): string {
 	if (!role) return PATHS.register;
 	const query = new URLSearchParams({ [REGISTER_ROLE_PARAM]: role });
 	return `${PATHS.register}?${query.toString()}`;
+}
+
+const ROLE_SETTINGS_PATHS: Record<UserRole, string> = {
+	recruiter: PATHS.recruiterSettings,
+	candidate: PATHS.candidateSettings,
+};
+
+/** Account settings live inside each role's portal. */
+export function getSettingsPath(role: UserRole): string {
+	return ROLE_SETTINGS_PATHS[role];
 }
 
 export function getRoleHomePath(role: UserRole): string {

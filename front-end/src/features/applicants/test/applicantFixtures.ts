@@ -5,6 +5,7 @@ import {
 	APPLICATION_STATUSES,
 	type ApplicationStatus,
 } from "../../applications/types";
+import type { CandidateProfileDto } from "../../profile/api/candidateProfileApi";
 import { downloadLink, makeResumeDto } from "../../resumes/test/resumeFixtures";
 import type {
 	ApplicantScreeningDto,
@@ -100,7 +101,28 @@ export const PROFILE_DTO = {
 	parsed_at: "2026-12-10T09:00:30Z",
 };
 
-/** What the screening endpoint returns for an applicant, by their state. */
+export const EMPTY_CANDIDATE_PROFILE_DTO: CandidateProfileDto = {
+	headline: null,
+	location: null,
+	phone: null,
+	linkedin_url: null,
+	website_url: null,
+	updated_at: null,
+};
+
+export const CANDIDATE_PROFILE_DTO: CandidateProfileDto = {
+	headline: "Frontend engineer focused on accessible design systems",
+	location: "Lahore, Pakistan",
+	phone: "+92 300 1234567",
+	linkedin_url: "https://www.linkedin.com/in/cara-lee/",
+	website_url: "https://cara.dev",
+	updated_at: "2026-12-09T10:00:00Z",
+};
+
+/**
+ * What the screening endpoint returns for an applicant, by their state.
+ * Screened applicants come with a filled-in profile; the rest have none.
+ */
 export function screeningFor(applicant: ApplicantDto): ApplicantScreeningDto {
 	return {
 		state: applicant.screening,
@@ -109,6 +131,10 @@ export function screeningFor(applicant: ApplicantDto): ApplicantScreeningDto {
 				? null
 				: makeScoreDto({ overall: applicant.match_score }),
 		profile: applicant.screening === "complete" ? PROFILE_DTO : null,
+		candidate_profile:
+			applicant.screening === "complete"
+				? CANDIDATE_PROFILE_DTO
+				: EMPTY_CANDIDATE_PROFILE_DTO,
 	};
 }
 

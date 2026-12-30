@@ -4,6 +4,7 @@ import { tokenStorage } from "../../../lib/tokenStorage";
 import { TEST_TOKEN } from "../../../test/authFixtures";
 import { apiUrl, server } from "../../../test/server";
 import {
+	CANDIDATE_PROFILE_DTO,
 	makeScoreDto,
 	PROFILE_DTO,
 } from "../../applicants/test/applicantFixtures";
@@ -66,6 +67,7 @@ describe("screeningApi", () => {
 						state: "complete",
 						score: makeScoreDto(),
 						profile: PROFILE_DTO,
+						candidate_profile: CANDIDATE_PROFILE_DTO,
 					});
 				},
 			),
@@ -77,6 +79,14 @@ describe("screeningApi", () => {
 		expect(screening.state).toBe("complete");
 		expect(screening.score?.overall).toBe(72);
 		expect(screening.profile?.totalExperienceYears).toBe(3.5);
+		expect(screening.candidateProfile).toEqual({
+			headline: CANDIDATE_PROFILE_DTO.headline,
+			location: CANDIDATE_PROFILE_DTO.location,
+			phone: CANDIDATE_PROFILE_DTO.phone,
+			linkedinUrl: CANDIDATE_PROFILE_DTO.linkedin_url,
+			websiteUrl: CANDIDATE_PROFILE_DTO.website_url,
+			updatedAt: CANDIDATE_PROFILE_DTO.updated_at,
+		});
 	});
 
 	it("keeps a missing score and profile as null", async () => {

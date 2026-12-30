@@ -38,6 +38,41 @@ describe("AppShell", () => {
 		expect(screen.getByText("Recruiter")).toBeInTheDocument();
 	});
 
+	it.each([
+		["recruiter", PATHS.recruiterSettings],
+		["candidate", PATHS.candidateSettings],
+	] as const)(
+		"opens the %s's settings from the account menu",
+		async (role, settingsPath) => {
+			const { user, router } = await renderSignedIn(role);
+
+			await user.click(screen.getByRole("button", { name: "Account menu" }));
+			await user.click(
+				await screen.findByRole("menuitem", { name: "Settings" }),
+			);
+
+			expect(
+				await screen.findByRole("heading", { level: 1, name: "Settings" }),
+			).toBeInTheDocument();
+			expect(router.state.location.pathname).toBe(settingsPath);
+			expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+		},
+	);
+
+	it("links a candidate to their profile from the navigation", async () => {
+		const { user } = await renderSignedIn("candidate");
+
+		await user.click(screen.getByRole("button", { name: "Open navigation" }));
+
+		const nav = await screen.findByRole("navigation", {
+			name: "Main navigation",
+		});
+		expect(within(nav).getByRole("link", { name: "Profile" })).toHaveAttribute(
+			"href",
+			PATHS.candidateProfile,
+		);
+	});
+
 	it("signs out from the account menu", async () => {
 		const { user, router } = await renderSignedIn();
 

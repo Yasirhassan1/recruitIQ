@@ -2,6 +2,7 @@ import type { SvgIconComponent } from "@mui/icons-material";
 import AssignmentOutlined from "@mui/icons-material/AssignmentOutlined";
 import DashboardOutlined from "@mui/icons-material/DashboardOutlined";
 import DescriptionOutlined from "@mui/icons-material/DescriptionOutlined";
+import PersonOutlineOutlined from "@mui/icons-material/PersonOutlineOutlined";
 import TravelExploreOutlined from "@mui/icons-material/TravelExploreOutlined";
 import WorkOutlineOutlined from "@mui/icons-material/WorkOutlineOutlined";
 import { PATHS } from "../../app/paths";
@@ -40,5 +41,10 @@ export const NAV_ITEMS: Record<UserRole, readonly NavItem[]> = {
 			icon: AssignmentOutlined,
 		},
 		{ label: "Resumes", path: PATHS.resumes, icon: DescriptionOutlined },
+		{
+			label: "Profile",
+			path: PATHS.candidateProfile,
+			icon: PersonOutlineOutlined,
+		},
 	],
 };

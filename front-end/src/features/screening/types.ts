@@ -1,3 +1,5 @@
+import type { CandidateProfile } from "../profile/types";
+
 /** Must match app/models/education.py EducationLevel, lowest first. */
 export const EDUCATION_LEVELS = [
 	"high_school",
@@ -77,4 +79,6 @@ export type ApplicantScreening = {
 	state: ScreeningState;
 	score: ApplicationScore | null;
 	profile: ResumeProfile | null;
+	/** What the candidate wrote about themselves; fields may be null. */
+	candidateProfile: CandidateProfile;
 };

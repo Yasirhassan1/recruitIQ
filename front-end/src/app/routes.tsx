@@ -1,5 +1,6 @@
 import type { RouteObject } from "react-router";
 import { AppShell } from "../components/layout/AppShell";
+import { AccountSettingsPage } from "../features/account/pages/AccountSettingsPage";
 import { ApplicantsPage } from "../features/applicants/pages/ApplicantsPage";
 import { MyApplicationsPage } from "../features/applications/pages/MyApplicationsPage";
 import { LoginPage } from "../features/auth/pages/LoginPage";
@@ -14,6 +15,7 @@ import { JobBoardPage } from "../features/jobs/pages/JobBoardPage";
 import { JobDetailsPage } from "../features/jobs/pages/JobDetailsPage";
 import { RecruiterJobsPage } from "../features/jobs/pages/RecruiterJobsPage";
 import { LandingPage } from "../features/landing/pages/LandingPage";
+import { CandidateProfilePage } from "../features/profile/pages/CandidateProfilePage";
 import { ResumesPage } from "../features/resumes/pages/ResumesPage";
 import { NotFoundPage } from "../pages/NotFoundPage";
 import {
@@ -45,6 +47,7 @@ export const routes: RouteObject[] = [
 					{ path: PATHS.newJob, element: <CreateJobPage /> },
 					{ path: JOB_EDIT_ROUTE, element: <EditJobPage /> },
 					{ path: JOB_APPLICANTS_ROUTE, element: <ApplicantsPage /> },
+					{ path: PATHS.recruiterSettings, element: <AccountSettingsPage /> },
 				],
 			},
 		],
@@ -61,6 +64,8 @@ export const routes: RouteObject[] = [
 					{ path: JOB_DETAILS_ROUTE, element: <JobDetailsPage /> },
 					{ path: PATHS.myApplications, element: <MyApplicationsPage /> },
 					{ path: PATHS.resumes, element: <ResumesPage /> },
+					{ path: PATHS.candidateProfile, element: <CandidateProfilePage /> },
+					{ path: PATHS.candidateSettings, element: <AccountSettingsPage /> },
 				],
 			},
 		],

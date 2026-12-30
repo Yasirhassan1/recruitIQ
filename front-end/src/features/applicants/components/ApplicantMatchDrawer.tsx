@@ -10,6 +10,7 @@ import Skeleton from "@mui/material/Skeleton";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { getApiErrorMessage } from "../../../lib/api/apiError";
+import { CandidateContact } from "../../profile/components/CandidateContact";
 import { ResumeProfileView } from "../../screening/components/ResumeProfileView";
 import { ScoreBreakdown } from "../../screening/components/ScoreBreakdown";
 import { useApplicantScreening } from "../../screening/hooks/useScreening";
@@ -69,8 +70,8 @@ function StatusMessage({ screening }: { screening: ApplicantScreening }) {
 	}
 }
 
-function DrawerBody({ applicantId }: { applicantId: string }) {
-	const query = useApplicantScreening(applicantId);
+function DrawerBody({ applicant }: { applicant: Applicant }) {
+	const query = useApplicantScreening(applicant.id);
 	if (query.isPending) return <LoadingState />;
 	if (query.isError) {
 		return (
@@ -86,9 +87,14 @@ function DrawerBody({ applicantId }: { applicantId: string }) {
 			</Alert>
 		);
 	}
-	const { score, profile } = query.data;
+	const { score, profile, candidateProfile } = query.data;
 	return (
 		<Stack spacing={3}>
+			<CandidateContact
+				profile={candidateProfile}
+				email={applicant.candidate.email}
+			/>
+			<Divider />
 			<StatusMessage screening={query.data} />
 			{score && <ScoreBreakdown score={score} />}
 			{profile && (
@@ -112,7 +118,7 @@ type ApplicantMatchDrawerProps = {
 	onClose: () => void;
 };
 
-/** Why an applicant scored as they did, beside the list or board. */
+/** Who an applicant is and why they scored as they did, beside the list or board. */
 export function ApplicantMatchDrawer({
 	applicant,
 	onClose,
@@ -144,7 +150,7 @@ export function ApplicantMatchDrawer({
 					>
 						<Box sx={{ flex: 1, minWidth: 0 }}>
 							<Typography variant="overline" color="textSecondary">
-								AI match
+								Applicant
 							</Typography>
 							<Typography
 								id={TITLE_ID}
@@ -160,7 +166,7 @@ export function ApplicantMatchDrawer({
 						</IconButton>
 					</Stack>
 					<Box sx={{ p: 3, overflowY: "auto" }}>
-						<DrawerBody applicantId={applicant.id} />
+						<DrawerBody applicant={applicant} />
 					</Box>
 				</>
 			)}
