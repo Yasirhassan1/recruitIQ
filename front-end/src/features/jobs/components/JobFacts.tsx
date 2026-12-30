@@ -1,11 +1,13 @@
 import type { SvgIconComponent } from "@mui/icons-material";
 import PlaceOutlined from "@mui/icons-material/PlaceOutlined";
 import ScheduleOutlined from "@mui/icons-material/ScheduleOutlined";
+import SchoolOutlined from "@mui/icons-material/SchoolOutlined";
 import TrendingUpOutlined from "@mui/icons-material/TrendingUpOutlined";
 import WorkOutlineOutlined from "@mui/icons-material/WorkOutlineOutlined";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { formatDate } from "../../../lib/format/formatDate";
+import { requiredEducationLabel } from "../../screening/labels";
 import {
 	EMPLOYMENT_TYPE_LABELS,
 	experienceLabel,
@@ -20,6 +22,7 @@ function jobFacts(job: PublishedJob): Fact[] {
 		.filter(Boolean)
 		.join(" · ");
 	const experience = experienceLabel(job.minExperienceYears);
+	const education = requiredEducationLabel(job.requiredEducation);
 	return [
 		{
 			icon: WorkOutlineOutlined,
@@ -27,11 +30,12 @@ function jobFacts(job: PublishedJob): Fact[] {
 		},
 		{ icon: PlaceOutlined, text: place },
 		...(experience ? [{ icon: TrendingUpOutlined, text: experience }] : []),
+		...(education ? [{ icon: SchoolOutlined, text: education }] : []),
 		{ icon: ScheduleOutlined, text: `Posted ${formatDate(job.publishedAt)}` },
 	];
 }
 
-/** Employment type, place, experience and posting date, as an inline list. */
+/** Employment type, place, requirements and posting date, as an inline list. */
 export function JobFacts({ job }: { job: PublishedJob }) {
 	return (
 		<Stack

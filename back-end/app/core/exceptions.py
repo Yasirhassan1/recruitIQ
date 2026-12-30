@@ -6,6 +6,7 @@ Every error response has the same shape:
 
 import logging
 from collections.abc import Awaitable, Callable
+from datetime import timedelta
 from typing import Any, ClassVar
 
 from fastapi import FastAPI, Request, Response, status
@@ -72,6 +73,16 @@ class AuthenticationError(AppError):
 class PermissionDeniedError(AppError):
     status_code = status.HTTP_403_FORBIDDEN
     code = "permission_denied"
+
+
+class TaskNotReadyError(Exception):
+    """Raised by background work whose input is still being prepared, e.g.
+    scoring an application whose resume is being parsed. The worker keeps what
+    the task did so far and runs it again later, without using up an attempt."""
+
+    def __init__(self, retry_after: timedelta) -> None:
+        super().__init__(f"Not ready; retry after {retry_after}")
+        self.retry_after = retry_after
 
 
 def _error_response(

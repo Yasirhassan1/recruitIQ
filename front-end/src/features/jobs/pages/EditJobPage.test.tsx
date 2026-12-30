@@ -41,6 +41,7 @@ describe("EditJobPage", () => {
 			workplace_type: "remote",
 			required_skills: ["Python"],
 			min_experience_years: null,
+			required_education: "master",
 		});
 		mockRecruiterJobsApi([job]);
 		renderEditPage(job.id);
@@ -60,6 +61,9 @@ describe("EditJobPage", () => {
 		expect(
 			screen.getByRole("textbox", { name: "Minimum experience (years)" }),
 		).toHaveValue("");
+		expect(
+			screen.getByRole("combobox", { name: "Minimum education" }),
+		).toHaveTextContent("Master's degree");
 		expect(
 			screen.getByRole("textbox", { name: "Job description" }),
 		).toHaveValue(job.description);

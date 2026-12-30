@@ -5,8 +5,11 @@ from datetime import UTC, datetime
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import ConflictError, NotFoundError
+from app.models.ai_task import AiTaskKind
 from app.models.job import Job, JobStatus
 from app.models.user import User
+from app.repositories.ai_task_repository import AiTaskRepository
+from app.repositories.application_repository import ApplicationRepository
 from app.repositories.job_repository import JobRepository
 from app.schemas.common import Page, PageParams
 from app.schemas.job import JobInput, JobListFilters, JobResponse
@@ -18,6 +21,18 @@ JOB_NOT_FOUND_MESSAGE = "Job not found"
 # Which statuses each action may start from. Publishing a closed job reopens it.
 _PUBLISHABLE_FROM = {JobStatus.DRAFT, JobStatus.CLOSED}
 _CLOSABLE_FROM = {JobStatus.PUBLISHED}
+# The job fields AI scoring reads. Changing one re-scores every application.
+SCORING_FIELDS = (
+    "title",
+    "description",
+    "required_skills",
+    "min_experience_years",
+    "required_education",
+)
+
+
+def _scoring_inputs(job: Job) -> tuple[object, ...]:
+    return tuple(getattr(job, field) for field in SCORING_FIELDS)
 
 
 class JobService:
@@ -26,6 +41,8 @@ class JobService:
     def __init__(self, session: Session) -> None:
         self._session = session
         self._jobs = JobRepository(session)
+        self._applications = ApplicationRepository(session)
+        self._tasks = AiTaskRepository(session)
 
     def create(self, recruiter: User, data: JobInput) -> Job:
         job = self._jobs.add(Job(recruiter_id=recruiter.id, **data.model_dump()))
@@ -54,8 +71,13 @@ class JobService:
 
     def replace(self, recruiter: User, job_id: uuid.UUID, data: JobInput) -> Job:
         job = self.get(recruiter, job_id)
+        before = _scoring_inputs(job)
         for field, value in data.model_dump().items():
             setattr(job, field, value)
+        if _scoring_inputs(job) != before:
+            self._tasks.enqueue(
+                AiTaskKind.SCORE_APPLICATION, self._applications.ids_for_job(job.id)
+            )
         self._commit(job)
         return job
 

@@ -1,5 +1,6 @@
 import DeleteOutlined from "@mui/icons-material/DeleteOutlined";
 import DescriptionOutlined from "@mui/icons-material/DescriptionOutlined";
+import FactCheckOutlined from "@mui/icons-material/FactCheckOutlined";
 import FileDownloadOutlined from "@mui/icons-material/FileDownloadOutlined";
 import PictureAsPdfOutlined from "@mui/icons-material/PictureAsPdfOutlined";
 import IconButton from "@mui/material/IconButton";
@@ -18,6 +19,7 @@ type ResumeListProps = {
 	resumes: Resume[];
 	onDownload: (resume: Resume) => void;
 	onDelete: (resume: Resume) => void;
+	onViewDetails: (resume: Resume) => void;
 	downloadingId: string | null;
 };
 
@@ -33,6 +35,7 @@ export function ResumeList({
 	resumes,
 	onDownload,
 	onDelete,
+	onViewDetails,
 	downloadingId,
 }: ResumeListProps) {
 	return (
@@ -44,6 +47,14 @@ export function ResumeList({
 					sx={{ py: 1.5, gap: 1 }}
 					secondaryAction={
 						<Stack direction="row" spacing={0.5}>
+							<Tooltip title="What we extracted">
+								<IconButton
+									aria-label={`View extracted details of ${resume.fileName}`}
+									onClick={() => onViewDetails(resume)}
+								>
+									<FactCheckOutlined />
+								</IconButton>
+							</Tooltip>
 							<Tooltip title="Download">
 								<IconButton
 									aria-label={`Download ${resume.fileName}`}
@@ -74,7 +85,7 @@ export function ResumeList({
 					<ListItemText
 						primary={resume.fileName}
 						secondary={resumeDetails(resume)}
-						sx={{ pr: 10, overflowWrap: "anywhere" }}
+						sx={{ pr: 15, overflowWrap: "anywhere" }}
 						slotProps={{ primary: { sx: { fontWeight: 600 } } }}
 					/>
 				</ListItem>

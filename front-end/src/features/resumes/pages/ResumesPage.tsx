@@ -12,6 +12,7 @@ import { PageHeader } from "../../../components/layout/PageHeader";
 import { getApiErrorMessage } from "../../../lib/api/apiError";
 import { resumesApi } from "../api/resumesApi";
 import { ResumeList } from "../components/ResumeList";
+import { ResumeProfileDialog } from "../components/ResumeProfileDialog";
 import { ResumeUploadButton } from "../components/ResumeUploadButton";
 import { MAX_RESUMES } from "../constants";
 import { useFileDownload } from "../hooks/useFileDownload";
@@ -68,6 +69,7 @@ export function ResumesPage() {
 	const deleteResume = useDeleteResume();
 	const { download, pendingKey } = useFileDownload();
 	const [toDelete, setToDelete] = useState<Resume | null>(null);
+	const [toView, setToView] = useState<Resume | null>(null);
 
 	const resumes = resumesQuery.data;
 	const isFull = (resumes?.length ?? 0) >= MAX_RESUMES;
@@ -123,6 +125,7 @@ export function ResumesPage() {
 						resumes={resumesQuery.data}
 						downloadingId={pendingKey}
 						onDelete={setToDelete}
+						onViewDetails={setToView}
 						onDownload={(resume) =>
 							download({
 								key: resume.id,
@@ -132,6 +135,7 @@ export function ResumesPage() {
 					/>
 				)}
 			</Card>
+			<ResumeProfileDialog resume={toView} onClose={() => setToView(null)} />
 			<ConfirmDialog
 				open={toDelete !== null}
 				title="Delete this resume?"

@@ -1,3 +1,5 @@
+import type { EducationLevel } from "../screening/types";
+
 export const JOB_STATUSES = ["draft", "published", "closed"] as const;
 export type JobStatus = (typeof JOB_STATUSES)[number];
 
@@ -32,6 +34,8 @@ export type Job = {
 	workplaceType: WorkplaceType;
 	requiredSkills: string[];
 	minExperienceYears: number | null;
+	/** The lowest degree asked for; null when none is. */
+	requiredEducation: EducationLevel | null;
 	status: JobStatus;
 	publishedAt: string | null;
 	closedAt: string | null;
@@ -49,6 +53,7 @@ export type JobInput = Pick<
 	| "workplaceType"
 	| "requiredSkills"
 	| "minExperienceYears"
+	| "requiredEducation"
 >;
 
 export type JobListParams = {

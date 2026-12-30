@@ -42,6 +42,9 @@ class Settings(BaseSettings):
     resume_bucket: str = "resumes"
     storage_timeout_seconds: float = Field(default=20, gt=0)
 
+    # How long the AI worker sleeps when the queue is empty.
+    ai_worker_poll_seconds: float = Field(default=2, gt=0)
+
     @field_validator("cors_origins", mode="before")
     @classmethod
     def split_cors_origins(cls, value: object) -> object:

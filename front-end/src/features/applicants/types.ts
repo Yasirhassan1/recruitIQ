@@ -1,11 +1,18 @@
 import type { ApplicationStatus } from "../applications/types";
 import type { Resume } from "../resumes/types";
+import type { ScreeningState } from "../screening/types";
 
 /** How the applicants page shows the pipeline. */
 export const APPLICANT_VIEWS = ["list", "board"] as const;
 export type ApplicantView = (typeof APPLICANT_VIEWS)[number];
 
-export const APPLICANT_SORTS = ["-applied_at", "applied_at", "name"] as const;
+/** Must match app/schemas/application.py ApplicantSort. */
+export const APPLICANT_SORTS = [
+	"-applied_at",
+	"applied_at",
+	"name",
+	"-match_score",
+] as const;
 export type ApplicantSort = (typeof APPLICANT_SORTS)[number];
 
 /** Stages a recruiter can move an applicant to; the others are set by the system. */
@@ -30,6 +37,9 @@ export type Applicant = {
 	resume: Resume | null;
 	/** Stages this applicant can be moved to from the current one. */
 	nextStatuses: ManualStage[];
+	/** Overall AI match, 0-100; null until scored. */
+	matchScore: number | null;
+	screening: ScreeningState;
 };
 
 /** What a recruiter can do with an applicant, in the list or on the board. */
@@ -39,6 +49,8 @@ export type ApplicantActions = {
 	pendingApplicantId: string | null;
 	onDownloadResume: (applicant: Applicant) => void;
 	downloadingApplicantId: string | null;
+	/** Opens the explanation of the applicant's AI match. */
+	onViewMatch: (applicant: Applicant) => void;
 };
 
 export type ApplicantList = {

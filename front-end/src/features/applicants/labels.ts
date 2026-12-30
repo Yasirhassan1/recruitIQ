@@ -25,4 +25,5 @@ export const APPLICANT_SORT_LABELS: Record<ApplicantSort, string> = {
 	"-applied_at": "Newest first",
 	applied_at: "Oldest first",
 	name: "Name (A–Z)",
+	"-match_score": "Best match",
 };

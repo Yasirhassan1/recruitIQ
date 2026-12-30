@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { EDUCATION_LEVELS } from "../screening/types";
 import { EMPLOYMENT_TYPES, type JobInput, WORKPLACE_TYPES } from "./types";
 
 // Mirrors app/schemas/job.py so recruiters see errors before a round trip.
@@ -43,6 +44,8 @@ export const jobFormSchema = z.object({
 			(value) => value === "" || Number(value) <= MAX_EXPERIENCE_YEARS,
 			`Enter at most ${MAX_EXPERIENCE_YEARS} years`,
 		),
+	// "" while the select shows "Not required".
+	requiredEducation: z.union([z.enum(EDUCATION_LEVELS), z.literal("")]),
 	requiredSkills: z
 		.array(z.string().trim().min(1).max(SKILL_MAX_LENGTH))
 		.max(MAX_SKILLS, `Add at most ${MAX_SKILLS} skills`),
@@ -67,6 +70,7 @@ export const EMPTY_JOB_FORM: JobFormValues = {
 	workplaceType: "on_site",
 	location: "",
 	minExperienceYears: "",
+	requiredEducation: "",
 	requiredSkills: [],
 	description: "",
 };
@@ -79,6 +83,7 @@ export function jobToFormValues(job: JobInput): JobFormValues {
 		location: job.location ?? "",
 		minExperienceYears:
 			job.minExperienceYears === null ? "" : String(job.minExperienceYears),
+		requiredEducation: job.requiredEducation ?? "",
 		requiredSkills: job.requiredSkills,
 		description: job.description,
 	};
@@ -94,6 +99,7 @@ export function formValuesToJobInput(values: JobFormValues): JobInput {
 			values.minExperienceYears.trim() === ""
 				? null
 				: Number(values.minExperienceYears),
+		requiredEducation: values.requiredEducation || null,
 		requiredSkills: values.requiredSkills,
 		description: values.description.trim(),
 	};

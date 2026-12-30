@@ -4,8 +4,10 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import ConflictError, NotFoundError
+from app.models.ai_task import AiTaskKind
 from app.models.application import Application
 from app.models.user import User
+from app.repositories.ai_task_repository import AiTaskRepository
 from app.repositories.application_repository import ApplicationRepository
 from app.repositories.job_repository import JobRepository
 from app.repositories.resume_repository import ResumeRepository
@@ -31,6 +33,7 @@ class ApplicationService:
         self._applications = ApplicationRepository(session)
         self._jobs = JobRepository(session)
         self._resumes = ResumeRepository(session)
+        self._tasks = AiTaskRepository(session)
 
     def apply(self, candidate: User, data: ApplicationCreate) -> ApplicationResponse:
         # Only published jobs accept applications. Drafts and closed jobs are
@@ -52,6 +55,7 @@ class ApplicationService:
                     resume_id=data.resume_id,
                 )
             )
+            self._tasks.enqueue(AiTaskKind.SCORE_APPLICATION, [application.id])
             self._session.commit()
         except IntegrityError as exc:
             # A double submit can pass the check above; the unique constraint decides.

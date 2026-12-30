@@ -15,6 +15,8 @@ import {
 	getApiFieldErrors,
 } from "../../../lib/api/apiError";
 import { applyApiFieldErrors } from "../../../lib/forms/applyApiFieldErrors";
+import { EDUCATION_LEVEL_LABELS } from "../../screening/labels";
+import { EDUCATION_LEVELS } from "../../screening/types";
 import { EMPLOYMENT_TYPE_LABELS, WORKPLACE_TYPE_LABELS } from "../labels";
 import {
 	DESCRIPTION_MAX_LENGTH,
@@ -33,6 +35,7 @@ const API_FIELD_TO_FORM_FIELD = {
 	workplace_type: "workplaceType",
 	required_skills: "requiredSkills",
 	min_experience_years: "minExperienceYears",
+	required_education: "requiredEducation",
 } as const;
 
 export type SubmitAction<TIntent extends string> = {
@@ -157,14 +160,29 @@ export function JobForm<TIntent extends string>({
 									/>
 								)}
 							/>
-							<FormTextField
-								control={control}
-								name="minExperienceYears"
-								label="Minimum experience (years)"
-								slotProps={{ htmlInput: { inputMode: "numeric" } }}
-								helperText="Optional."
-								sx={{ maxWidth: { sm: 280 } }}
-							/>
+							<Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
+								<FormTextField
+									control={control}
+									name="minExperienceYears"
+									label="Minimum experience (years)"
+									slotProps={{ htmlInput: { inputMode: "numeric" } }}
+									helperText="Optional."
+								/>
+								<FormTextField
+									control={control}
+									name="requiredEducation"
+									label="Minimum education"
+									select
+									helperText="Candidates one level below get partial credit."
+								>
+									<MenuItem value="">Not required</MenuItem>
+									{EDUCATION_LEVELS.map((level) => (
+										<MenuItem key={level} value={level}>
+											{EDUCATION_LEVEL_LABELS[level]}
+										</MenuItem>
+									))}
+								</FormTextField>
+							</Stack>
 						</Stack>
 					</CardContent>
 				</Card>

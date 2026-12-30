@@ -4,6 +4,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from fastapi.testclient import TestClient
 
+from app.models.education import EducationLevel
 from app.models.job import EmploymentType, Job, JobStatus, WorkplaceType
 from app.models.user import User, UserRole
 from tests.conftest import JobFactory, UserFactory
@@ -99,7 +100,12 @@ class TestSearch:
     def test_returns_only_candidate_facing_fields(
         self, client: TestClient, headers: dict[str, str], publish
     ) -> None:
-        job = publish("Frontend Engineer", location="Skardu", min_experience_years=2)
+        job = publish(
+            "Frontend Engineer",
+            location="Skardu",
+            min_experience_years=2,
+            required_education=EducationLevel.BACHELOR,
+        )
 
         item = client.get(BOARD_URL, headers=headers).json()["items"][0]
         published_at = datetime.fromisoformat(item.pop("published_at"))
@@ -115,6 +121,7 @@ class TestSearch:
             "workplace_type": "remote",
             "required_skills": ["React", "TypeScript"],
             "min_experience_years": 2,
+            "required_education": "bachelor",
         }
 
     def test_searches_title_and_description_case_insensitively(

@@ -25,6 +25,7 @@ describe("JobDetailsPage", () => {
 			workplace_type: "hybrid",
 			employment_type: "internship",
 			min_experience_years: 1,
+			required_education: "bachelor",
 			required_skills: ["React", "TypeScript", "CSS", "Testing", "Vite", "MUI"],
 			published_at: "2026-12-03T10:00:00Z",
 		});
@@ -42,6 +43,7 @@ describe("JobDetailsPage", () => {
 		expect(screen.getByText("Internship")).toBeInTheDocument();
 		expect(screen.getByText("Hybrid · Skardu")).toBeInTheDocument();
 		expect(screen.getByText("1+ year experience")).toBeInTheDocument();
+		expect(screen.getByText("Bachelor's degree or higher")).toBeInTheDocument();
 		expect(
 			screen.getByText(`Posted ${formatDate("2026-12-03T10:00:00Z")}`),
 		).toBeInTheDocument();
@@ -54,7 +56,7 @@ describe("JobDetailsPage", () => {
 		expect(description.querySelector("b")).toBeNull();
 	});
 
-	it("leaves out the skills section and experience when there are none", async () => {
+	it("leaves out the skills section, experience and education when there are none", async () => {
 		const job = makePublishedJobDto({
 			required_skills: [],
 			min_experience_years: null,
@@ -67,6 +69,7 @@ describe("JobDetailsPage", () => {
 		await screen.findByRole("heading", { level: 1, name: job.title });
 		expect(screen.queryByRole("heading", { name: "Skills" })).toBeNull();
 		expect(screen.queryByText(/experience/)).toBeNull();
+		expect(screen.queryByText(/degree|Doctorate/)).toBeNull();
 	});
 
 	it("goes back to the job board", async () => {

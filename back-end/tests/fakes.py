@@ -1,3 +1,6 @@
+import hashlib
+import math
+from collections.abc import Sequence
 from urllib.parse import quote
 
 from app.storage import StorageError
@@ -35,3 +38,26 @@ class InMemoryStorage:
         if self.fail_delete:
             raise StorageError("delete failed")
         self.files.pop(path, None)
+
+
+class HashingEmbedder:
+    """An Embedder for tests: a hashed bag of words, so texts sharing words are
+    close, with no model to download. Records every batch it embeds."""
+
+    version = "hashing-test"
+    dimensions = 64
+
+    def __init__(self) -> None:
+        self.batches: list[list[str]] = []
+
+    def embed(self, texts: Sequence[str]) -> list[list[float]]:
+        self.batches.append(list(texts))
+        return [self._vector(text) for text in texts]
+
+    def _vector(self, text: str) -> list[float]:
+        vector = [0.0] * self.dimensions
+        for word in text.casefold().split():
+            digest = hashlib.sha256(word.strip(".,;:").encode()).digest()
+            vector[digest[0] % self.dimensions] += 1.0
+        norm = math.sqrt(sum(value * value for value in vector))
+        return [value / norm for value in vector] if norm else vector

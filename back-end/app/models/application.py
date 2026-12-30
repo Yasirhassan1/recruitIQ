@@ -6,6 +6,7 @@ from sqlalchemy import DateTime, Enum, ForeignKey, Index, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, enum_values
+from app.models.application_score import ApplicationScore
 from app.models.job import Job
 from app.models.resume import Resume
 from app.models.user import User
@@ -84,3 +85,5 @@ class Application(Base):
     job: Mapped[Job] = relationship(lazy="raise")
     candidate: Mapped[User] = relationship(lazy="raise")
     resume: Mapped[Resume | None] = relationship(lazy="raise")
+    # Written by the AI worker only.
+    score: Mapped[ApplicationScore | None] = relationship(lazy="raise", viewonly=True)

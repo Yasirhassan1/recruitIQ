@@ -13,6 +13,7 @@ const input: JobInput = {
 	workplaceType: "remote",
 	requiredSkills: ["Python", "FastAPI"],
 	minExperienceYears: 0,
+	requiredEducation: "bachelor",
 };
 
 beforeEach(() => {
@@ -23,6 +24,7 @@ describe("toJob", () => {
 	it("maps every API field to camelCase", () => {
 		const dto = makeJobDto({
 			status: "closed",
+			required_education: "master",
 			published_at: "2026-12-02T00:00:00Z",
 			closed_at: "2026-12-03T00:00:00Z",
 		});
@@ -35,6 +37,7 @@ describe("toJob", () => {
 			workplaceType: dto.workplace_type,
 			requiredSkills: dto.required_skills,
 			minExperienceYears: dto.min_experience_years,
+			requiredEducation: "master",
 			status: "closed",
 			publishedAt: "2026-12-02T00:00:00Z",
 			closedAt: "2026-12-03T00:00:00Z",
@@ -100,6 +103,7 @@ describe("recruiterJobsApi", () => {
 			workplace_type: "remote",
 			required_skills: ["Python", "FastAPI"],
 			min_experience_years: 0,
+			required_education: "bachelor",
 		});
 		expect(job).toMatchObject({ title: "Backend Engineer", status: "draft" });
 	});

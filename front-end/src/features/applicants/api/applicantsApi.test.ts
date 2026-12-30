@@ -13,7 +13,11 @@ beforeEach(() => {
 
 describe("toApplicant", () => {
 	it("maps every API field to camelCase", () => {
-		const dto = makeApplicantDto({ status: "shortlisted" });
+		const dto = makeApplicantDto({
+			status: "shortlisted",
+			match_score: 64,
+			screening: "complete",
+		});
 		expect(toApplicant(dto)).toEqual({
 			id: dto.id,
 			status: "shortlisted",
@@ -26,6 +30,18 @@ describe("toApplicant", () => {
 			},
 			resume: dto.resume && toResume(dto.resume),
 			nextStatuses: ["hired", "rejected"],
+			matchScore: 64,
+			screening: "complete",
+		});
+	});
+
+	it("keeps an unscored applicant's score as null", () => {
+		const applicant = toApplicant(
+			makeApplicantDto({ match_score: null, screening: "in_progress" }),
+		);
+		expect(applicant).toMatchObject({
+			matchScore: null,
+			screening: "in_progress",
 		});
 	});
 

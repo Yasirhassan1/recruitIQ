@@ -9,6 +9,7 @@ import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
 import { formatDate } from "../../../lib/format/formatDate";
 import { visuallyHidden } from "../../../theme/visuallyHidden";
+import { MatchScore } from "../../screening/components/MatchScore";
 import type { Applicant, ApplicantActions } from "../types";
 import { ApplicantRowActions } from "./ApplicantRowActions";
 import { ApplicantStageChip } from "./ApplicantStageChip";
@@ -32,10 +33,14 @@ export function ApplicantsTable({
 	pendingApplicantId,
 	onDownloadResume,
 	downloadingApplicantId,
+	onViewMatch,
 }: ApplicantsTableProps) {
 	return (
 		<TableContainer
 			sx={{
+				// Contains the visually hidden header label, which is absolutely
+				// positioned and would otherwise widen the page on narrow screens.
+				position: "relative",
 				opacity: isRefreshing ? 0.6 : 1,
 				transition: (theme) => theme.transitions.create("opacity"),
 			}}
@@ -44,6 +49,7 @@ export function ApplicantsTable({
 				<TableHead>
 					<TableRow>
 						<TableCell>Candidate</TableCell>
+						<TableCell>Match</TableCell>
 						<TableCell sx={DESKTOP_ONLY}>Applied</TableCell>
 						<TableCell>Stage</TableCell>
 						<TableCell align="right">
@@ -61,6 +67,9 @@ export function ApplicantsTable({
 									<TableCell>
 										<Skeleton width="45%" />
 										<Skeleton width="60%" />
+									</TableCell>
+									<TableCell>
+										<Skeleton width={90} />
 									</TableCell>
 									<TableCell sx={DESKTOP_ONLY}>
 										<Skeleton width={90} />
@@ -86,6 +95,14 @@ export function ApplicantsTable({
 										>
 											{applicant.candidate.email}
 										</Typography>
+									</TableCell>
+									<TableCell>
+										<MatchScore
+											score={applicant.matchScore}
+											state={applicant.screening}
+											name={applicant.candidate.fullName}
+											onOpen={() => onViewMatch(applicant)}
+										/>
 									</TableCell>
 									<TableCell sx={{ ...DESKTOP_ONLY, whiteSpace: "nowrap" }}>
 										{formatDate(applicant.appliedAt)}

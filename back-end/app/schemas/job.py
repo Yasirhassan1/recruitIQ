@@ -11,6 +11,7 @@ from pydantic import (
     StringConstraints,
 )
 
+from app.models.education import EducationLevel
 from app.models.job import (
     DESCRIPTION_MAX_LENGTH,
     LOCATION_MAX_LENGTH,
@@ -81,6 +82,7 @@ class JobInput(BaseModel):
     min_experience_years: Annotated[
         int | None, Field(ge=0, le=MAX_EXPERIENCE_YEARS)
     ] = None
+    required_education: EducationLevel | None = None
 
 
 class JobResponse(BaseModel):
@@ -94,6 +96,7 @@ class JobResponse(BaseModel):
     workplace_type: WorkplaceType
     required_skills: list[str]
     min_experience_years: int | None
+    required_education: EducationLevel | None
     status: JobStatus
     published_at: datetime | None
     closed_at: datetime | None
@@ -130,6 +133,7 @@ class PublishedJobResponse(BaseModel):
     workplace_type: WorkplaceType
     required_skills: list[str]
     min_experience_years: int | None
+    required_education: EducationLevel | None
     published_at: datetime
 
 

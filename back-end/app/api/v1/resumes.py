@@ -6,6 +6,7 @@ from fastapi import APIRouter, File, Response, UploadFile, status
 from app.api.deps import CandidateDep, ResumeServiceDep
 from app.api.files import NO_STORE
 from app.schemas.resume import DownloadLinkResponse, ResumeResponse
+from app.schemas.screening import ResumeProfileStatus
 from app.services.resume_service import MAX_RESUME_BYTES
 
 router = APIRouter(prefix="/resumes", tags=["resumes"])
@@ -44,6 +45,18 @@ def list_my_resumes(
     candidate: CandidateDep, resumes: ResumeServiceDep
 ) -> list[ResumeResponse]:
     return resumes.list_mine(candidate)
+
+
+@router.get(
+    "/{resume_id}/profile",
+    response_model=ResumeProfileStatus,
+    summary="See what AI screening extracted from one of your resumes",
+    responses={404: {"description": "Unknown resume"}},
+)
+def get_my_resume_profile(
+    resume_id: uuid.UUID, candidate: CandidateDep, resumes: ResumeServiceDep
+) -> ResumeProfileStatus:
+    return resumes.profile(candidate, resume_id)
 
 
 @router.get(

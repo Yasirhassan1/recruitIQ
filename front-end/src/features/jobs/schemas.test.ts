@@ -87,6 +87,15 @@ describe("jobFormSchema", () => {
 		expect(errors.workplaceType).toContain("Choose a workplace type");
 	});
 
+	it("accepts each education level, or none", () => {
+		expect(errorsFor({ requiredEducation: "" })).toEqual({});
+		expect(errorsFor({ requiredEducation: "doctorate" })).toEqual({});
+		expect(
+			jobFormSchema.safeParse({ ...validValues, requiredEducation: "phd" })
+				.success,
+		).toBe(false);
+	});
+
 	it("allows the optional fields to be blank and the boundaries to be used", () => {
 		expect(errorsFor({ location: "", minExperienceYears: "" })).toEqual({});
 		expect(errorsFor({ minExperienceYears: "0" })).toEqual({});
@@ -104,6 +113,7 @@ describe("form value conversion", () => {
 		workplaceType: "remote",
 		requiredSkills: ["SQL"],
 		minExperienceYears: null,
+		requiredEducation: null,
 	};
 
 	it("turns a job into form values, with nulls as empty text", () => {
@@ -115,6 +125,7 @@ describe("form value conversion", () => {
 			workplaceType: "remote",
 			requiredSkills: ["SQL"],
 			minExperienceYears: "",
+			requiredEducation: "",
 		});
 		expect(
 			jobToFormValues({ ...job, minExperienceYears: 0 }).minExperienceYears,
@@ -123,7 +134,12 @@ describe("form value conversion", () => {
 
 	it("round-trips a job through the form unchanged", () => {
 		expect(formValuesToJobInput(jobToFormValues(job))).toEqual(job);
-		const full = { ...job, location: "Gilgit", minExperienceYears: 3 };
+		const full: JobInput = {
+			...job,
+			location: "Gilgit",
+			minExperienceYears: 3,
+			requiredEducation: "master",
+		};
 		expect(formValuesToJobInput(jobToFormValues(full))).toEqual(full);
 	});
 
@@ -134,11 +150,13 @@ describe("form value conversion", () => {
 				title: "  Frontend Engineer ",
 				location: "   ",
 				minExperienceYears: " 0 ",
+				requiredEducation: "",
 			}),
 		).toMatchObject({
 			title: "Frontend Engineer",
 			location: null,
 			minExperienceYears: 0,
+			requiredEducation: null,
 		});
 	});
 });

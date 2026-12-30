@@ -1,9 +1,10 @@
 import uuid
 
-from sqlalchemy import ColumnElement, func, or_, select
+from sqlalchemy import ColumnElement, func, or_, select, update
 from sqlalchemy.orm import Session, selectinload
 
 from app.models.application import Application, ApplicationStatus
+from app.models.application_score import ApplicationScore
 from app.models.job import Job
 from app.models.user import User
 from app.schemas.application import (
@@ -17,6 +18,7 @@ _APPLICANT_SORT_COLUMNS: dict[ApplicantSort, ColumnElement[object]] = {
     ApplicantSort.NEWEST: Application.created_at.desc(),
     ApplicantSort.OLDEST: Application.created_at.asc(),
     ApplicantSort.NAME: func.lower(User.full_name).asc(),
+    ApplicantSort.BEST_MATCH: ApplicationScore.overall.desc().nulls_last(),
 }
 
 
@@ -25,6 +27,7 @@ _CANDIDATE_VIEW = (selectinload(Application.job), selectinload(Application.resum
 _RECRUITER_VIEW = (
     selectinload(Application.candidate),
     selectinload(Application.resume),
+    selectinload(Application.score),
 )
 
 
@@ -51,6 +54,27 @@ class ApplicationRepository:
         self._session.add(application)
         self._session.flush()
         return application
+
+    def ids_for_job(self, job_id: uuid.UUID) -> list[uuid.UUID]:
+        statement = select(Application.id).where(Application.job_id == job_id)
+        return list(self._session.scalars(statement))
+
+    def ids_for_resume(self, resume_id: uuid.UUID) -> list[uuid.UUID]:
+        statement = select(Application.id).where(Application.resume_id == resume_id)
+        return list(self._session.scalars(statement))
+
+    def mark_screened_if_new(self, application_id: uuid.UUID) -> bool:
+        """Move a NEW application to AI_SCREENED. A single conditional UPDATE,
+        so a recruiter's move made meanwhile is never overwritten."""
+        result = self._session.execute(
+            update(Application)
+            .where(
+                Application.id == application_id,
+                Application.status == ApplicationStatus.NEW,
+            )
+            .values(status=ApplicationStatus.AI_SCREENED)
+        )
+        return result.rowcount == 1
 
     def exists(self, job_id: uuid.UUID, candidate_id: uuid.UUID) -> bool:
         statement = select(Application.id).where(
@@ -110,7 +134,13 @@ class ApplicationRepository:
         conditions = [Application.job_id == job_id, *_applicant_search(filters.search)]
         if filters.status is not None:
             conditions.append(Application.status == filters.status)
-        joined = select(Application).join(User, User.id == Application.candidate_id)
+        joined = (
+            select(Application)
+            .join(User, User.id == Application.candidate_id)
+            .outerjoin(
+                ApplicationScore, ApplicationScore.application_id == Application.id
+            )
+        )
         total = self._session.scalar(
             select(func.count())
             .select_from(Application)
@@ -120,7 +150,11 @@ class ApplicationRepository:
         items = self._session.scalars(
             joined.options(*_RECRUITER_VIEW)
             .where(*conditions)
-            .order_by(_APPLICANT_SORT_COLUMNS[filters.sort], Application.id)
+            .order_by(
+                _APPLICANT_SORT_COLUMNS[filters.sort],
+                Application.created_at.desc(),
+                Application.id,
+            )
             .offset(page.offset)
             .limit(page.page_size)
         ).all()

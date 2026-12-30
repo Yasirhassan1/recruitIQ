@@ -8,6 +8,7 @@ import Typography from "@mui/material/Typography";
 import type { ReactNode } from "react";
 import { formatDate } from "../../../lib/format/formatDate";
 import { visuallyHidden } from "../../../theme/visuallyHidden";
+import { MatchScore } from "../../screening/components/MatchScore";
 import { ApplicantRowActions } from "../components/ApplicantRowActions";
 import { ResumeDownloadButton } from "../components/ResumeDownloadButton";
 import type { Applicant, ApplicantActions } from "../types";
@@ -22,6 +23,7 @@ type CardFrameProps = {
 	/** The original card, left in place while its copy is dragged. */
 	placeholder?: boolean;
 	busy?: boolean;
+	onViewMatch?: () => void;
 };
 
 function CardFrame({
@@ -31,6 +33,7 @@ function CardFrame({
 	lifted = false,
 	placeholder = false,
 	busy = false,
+	onViewMatch,
 }: CardFrameProps) {
 	return (
 		<Paper
@@ -70,6 +73,14 @@ function CardFrame({
 					>
 						{applicant.candidate.email}
 					</Typography>
+					<Box sx={{ mt: 0.75 }}>
+						<MatchScore
+							score={applicant.matchScore}
+							state={applicant.screening}
+							name={applicant.candidate.fullName}
+							onOpen={onViewMatch}
+						/>
+					</Box>
 				</Box>
 			</Stack>
 			<Stack
@@ -132,6 +143,7 @@ export function ApplicantCard({ applicant, actions }: ApplicantCardProps) {
 				applicant={applicant}
 				placeholder={isDragging}
 				busy={isPending}
+				onViewMatch={() => actions.onViewMatch(applicant)}
 				handle={
 					canMove ? (
 						<IconButton

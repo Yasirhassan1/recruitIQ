@@ -3,6 +3,7 @@ import type { DownloadLinkDto } from "../../../lib/api/downloadLink";
 import type { Page } from "../../../lib/api/types";
 import type { ApplicationStatus } from "../../applications/types";
 import { type ResumeDto, toResume } from "../../resumes/api/resumesApi";
+import type { ScreeningState } from "../../screening/types";
 import type {
 	Applicant,
 	ApplicantList,
@@ -20,6 +21,8 @@ export type ApplicantDto = {
 	candidate: { id: string; full_name: string; email: string };
 	resume: ResumeDto | null;
 	next_statuses: ManualStage[];
+	match_score: number | null;
+	screening: ScreeningState;
 };
 
 export function toApplicant(dto: ApplicantDto): Applicant {
@@ -35,6 +38,8 @@ export function toApplicant(dto: ApplicantDto): Applicant {
 		},
 		resume: dto.resume ? toResume(dto.resume) : null,
 		nextStatuses: dto.next_statuses,
+		matchScore: dto.match_score,
+		screening: dto.screening,
 	};
 }
 

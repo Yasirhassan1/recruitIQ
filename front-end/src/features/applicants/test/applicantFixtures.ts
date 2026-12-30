@@ -6,6 +6,10 @@ import {
 	type ApplicationStatus,
 } from "../../applications/types";
 import { downloadLink, makeResumeDto } from "../../resumes/test/resumeFixtures";
+import type {
+	ApplicantScreeningDto,
+	ApplicationScoreDto,
+} from "../../screening/api/screeningApi";
 import type { ApplicantDto } from "../api/applicantsApi";
 import type { ManualStage } from "../types";
 
@@ -42,9 +46,69 @@ export function makeApplicantDto(
 		resume: makeResumeDto({
 			file_name: `${fullName.toLowerCase().replaceAll(" ", "-")}.pdf`,
 		}),
+		match_score: 72,
+		screening: "complete",
 		...rest,
 		candidate: { id: `c-${id}`, full_name: fullName, email },
 		next_statuses: TRANSITIONS[status],
+	};
+}
+
+export function makeScoreDto(
+	overrides: Partial<ApplicationScoreDto> = {},
+): ApplicationScoreDto {
+	return {
+		overall: 72,
+		skills: 67,
+		experience: 100,
+		education: null,
+		semantic: 40,
+		weights: { skills: 0.5294, experience: 0.2941, semantic: 0.1765 },
+		explanation: {
+			matched_skills: ["React", "TypeScript"],
+			missing_skills: ["GraphQL"],
+			candidate_years: 3.5,
+			required_years: 2,
+			candidate_education: "bachelor",
+			required_education: null,
+			similarity: 0.34,
+		},
+		scored_at: "2026-12-10T09:01:00Z",
+		...overrides,
+	};
+}
+
+export const PROFILE_DTO = {
+	skills: ["React", "TypeScript", "Docker"],
+	experiences: [
+		{
+			title: "Frontend Engineer",
+			organization: "Acme",
+			start: "2023-06",
+			end: null,
+		},
+	],
+	education: [
+		{
+			level: "bachelor" as const,
+			field: "Computer Science",
+			institution: "Riverside University",
+		},
+	],
+	highest_education: "bachelor" as const,
+	total_experience_years: 3.5,
+	parsed_at: "2026-12-10T09:00:30Z",
+};
+
+/** What the screening endpoint returns for an applicant, by their state. */
+export function screeningFor(applicant: ApplicantDto): ApplicantScreeningDto {
+	return {
+		state: applicant.screening,
+		score:
+			applicant.match_score === null
+				? null
+				: makeScoreDto({ overall: applicant.match_score }),
+		profile: applicant.screening === "complete" ? PROFILE_DTO : null,
 	};
 }
 
@@ -66,6 +130,10 @@ function sortApplicants(applicants: ApplicantDto[], sort: string) {
 				.localeCompare(b.candidate.full_name.toLowerCase()),
 		);
 	}
+	if (sort === "-match_score") {
+		// Unscored applicants last, as the API does.
+		return sorted.sort((a, b) => (b.match_score ?? -1) - (a.match_score ?? -1));
+	}
 	sorted.sort((a, b) => a.applied_at.localeCompare(b.applied_at));
 	return sort === "applied_at" ? sorted : sorted.reverse();
 }
@@ -81,6 +149,7 @@ export function mockApplicantsApi(jobId: string, initial: ApplicantDto[] = []) {
 	const countQueries: URLSearchParams[] = [];
 	const moves: { id: string; body: unknown }[] = [];
 	const resumeDownloads: string[] = [];
+	const screeningRequests: string[] = [];
 	// While held, stage changes wait until `release()` is called.
 	const moveGate = { held: false, release: () => {} };
 	const holdMoves = () => {
@@ -141,6 +210,17 @@ export function mockApplicantsApi(jobId: string, initial: ApplicantDto[] = []) {
 				return HttpResponse.json(downloadLink(applicant.resume.file_name));
 			},
 		),
+		http.get(
+			apiUrl("/recruiter/applications/:applicationId/screening"),
+			({ params }) => {
+				const applicant = applicants.get(String(params.applicationId));
+				if (!applicant) {
+					return apiError(404, "not_found", "Application not found");
+				}
+				screeningRequests.push(applicant.id);
+				return HttpResponse.json(screeningFor(applicant));
+			},
+		),
 		http.patch(
 			apiUrl("/recruiter/applications/:applicationId"),
 			async ({ params, request }) => {
@@ -179,6 +259,7 @@ export function mockApplicantsApi(jobId: string, initial: ApplicantDto[] = []) {
 		applicants,
 		moves,
 		resumeDownloads,
+		screeningRequests,
 		holdMoves,
 		releaseMoves,
 		lastListQuery: () => Object.fromEntries(listQueries.at(-1) ?? []),

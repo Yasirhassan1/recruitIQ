@@ -4,13 +4,22 @@ import uuid
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import ConflictError, NotFoundError
+from app.models.ai_task import AiTaskKind
 from app.models.application import MANUAL_TRANSITIONS, Application, ApplicationStatus
 from app.models.user import User
+from app.repositories.ai_task_repository import AiTaskRepository
 from app.repositories.application_repository import ApplicationRepository
 from app.repositories.job_repository import JobRepository
+from app.repositories.resume_profile_repository import ResumeProfileRepository
 from app.schemas.application import ApplicantFilters, ApplicantResponse, StageCounts
 from app.schemas.common import Page, PageParams
 from app.schemas.resume import DownloadLinkResponse
+from app.schemas.screening import (
+    ApplicantScreening,
+    ApplicationScoreResponse,
+    ResumeProfileResponse,
+    ScreeningState,
+)
 from app.services.job_service import JOB_NOT_FOUND_MESSAGE
 from app.services.resume_service import resume_download_link
 from app.storage import FileStorage
@@ -29,6 +38,8 @@ class ApplicantService:
         self._storage = storage
         self._applications = ApplicationRepository(session)
         self._jobs = JobRepository(session)
+        self._profiles = ResumeProfileRepository(session)
+        self._tasks = AiTaskRepository(session)
 
     def list_applicants(
         self,
@@ -40,7 +51,7 @@ class ApplicantService:
         self._require_own_job(recruiter, job_id)
         applications, total = self._applications.list_for_job(job_id, filters, page)
         return Page[ApplicantResponse](
-            items=[ApplicantResponse.model_validate(a) for a in applications],
+            items=self._responses(applications),
             total=total,
             page=page.page,
             page_size=page.page_size,
@@ -77,7 +88,33 @@ class ApplicantService:
                 "to_status": target.value,
             },
         )
-        return ApplicantResponse.model_validate(application)
+        (response,) = self._responses([application])
+        return response
+
+    def screening(
+        self, recruiter: User, application_id: uuid.UUID
+    ) -> ApplicantScreening:
+        """The applicant's score, its explanation, and what was extracted from
+        their resume."""
+        application = self._get_own_application(recruiter, application_id)
+        profile = (
+            self._profiles.get_for_resume(application.resume_id)
+            if application.resume_id is not None
+            else None
+        )
+        return ApplicantScreening(
+            state=self._states([application])[application.id],
+            score=(
+                ApplicationScoreResponse.model_validate(application.score)
+                if application.score is not None
+                else None
+            ),
+            profile=(
+                ResumeProfileResponse.model_validate(profile)
+                if profile is not None
+                else None
+            ),
+        )
 
     def resume_download_link(
         self, recruiter: User, application_id: uuid.UUID
@@ -86,6 +123,39 @@ class ApplicantService:
         if application.resume is None:
             raise NotFoundError("This applicant has no resume")
         return resume_download_link(self._storage, application.resume)
+
+    def _states(
+        self, applications: list[Application]
+    ) -> dict[uuid.UUID, ScreeningState]:
+        waiting = [
+            a.id for a in applications if a.score is None and a.resume_id is not None
+        ]
+        failed = self._tasks.failed_targets(AiTaskKind.SCORE_APPLICATION, waiting)
+
+        def state(application: Application) -> ScreeningState:
+            if application.score is not None:
+                return ScreeningState.COMPLETE
+            if application.resume_id is None:
+                return ScreeningState.UNAVAILABLE
+            if application.id in failed:
+                return ScreeningState.FAILED
+            return ScreeningState.IN_PROGRESS
+
+        return {application.id: state(application) for application in applications}
+
+    def _responses(self, applications: list[Application]) -> list[ApplicantResponse]:
+        states = self._states(applications)
+        return [
+            ApplicantResponse.model_validate(application).model_copy(
+                update={
+                    "match_score": (
+                        application.score.overall if application.score else None
+                    ),
+                    "screening": states[application.id],
+                }
+            )
+            for application in applications
+        ]
 
     def _require_own_job(self, recruiter: User, job_id: uuid.UUID) -> None:
         # Another recruiter's job is reported as missing, as everywhere else.

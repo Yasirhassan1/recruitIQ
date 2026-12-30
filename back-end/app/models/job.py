@@ -7,6 +7,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, enum_values
+from app.models.education import EducationLevel
 
 TITLE_MAX_LENGTH = 150
 LOCATION_MAX_LENGTH = 120
@@ -62,6 +63,10 @@ class Job(Base):
     )
     required_skills: Mapped[list[str]] = mapped_column(SkillList, default=list)
     min_experience_years: Mapped[int | None]
+    # The lowest degree the job asks for; None when it asks for none.
+    required_education: Mapped[EducationLevel | None] = mapped_column(
+        Enum(EducationLevel, name="education_level", values_callable=enum_values)
+    )
     status: Mapped[JobStatus] = mapped_column(
         Enum(JobStatus, name="job_status", values_callable=enum_values),
         default=JobStatus.DRAFT,

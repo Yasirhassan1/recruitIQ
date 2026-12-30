@@ -47,6 +47,9 @@ export function JobsTable({
 	return (
 		<TableContainer
 			sx={{
+				// Contains the visually hidden header label, which is absolutely
+				// positioned and would otherwise widen the page on narrow screens.
+				position: "relative",
 				opacity: isRefreshing ? 0.6 : 1,
 				transition: (theme) => theme.transitions.create("opacity"),
 			}}

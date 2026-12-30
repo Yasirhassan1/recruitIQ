@@ -14,6 +14,7 @@ from app.schemas.application import (
 )
 from app.schemas.common import Page, PageParams, SearchText, get_page_params
 from app.schemas.resume import DownloadLinkResponse
+from app.schemas.screening import ApplicantScreening
 
 router = APIRouter(prefix="/recruiter", tags=["recruiter applicants"])
 
@@ -67,6 +68,20 @@ def move_applicant(
     applicants: ApplicantServiceDep,
 ) -> ApplicantResponse:
     return applicants.move(recruiter, application_id, payload.status)
+
+
+@router.get(
+    "/applications/{application_id}/screening",
+    response_model=ApplicantScreening,
+    summary="See an applicant's AI match score, why, and their parsed resume",
+    responses={404: {"description": "Unknown application"}},
+)
+def get_applicant_screening(
+    application_id: uuid.UUID,
+    recruiter: RecruiterDep,
+    applicants: ApplicantServiceDep,
+) -> ApplicantScreening:
+    return applicants.screening(recruiter, application_id)
 
 
 @router.get(

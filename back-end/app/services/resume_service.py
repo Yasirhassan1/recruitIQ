@@ -12,10 +12,18 @@ from app.core.exceptions import (
     UnprocessableError,
     UnsupportedMediaTypeError,
 )
+from app.models.ai_task import AiTaskKind
 from app.models.resume import Resume, ResumeFormat
 from app.models.user import User
+from app.repositories.ai_task_repository import AiTaskRepository
+from app.repositories.resume_profile_repository import ResumeProfileRepository
 from app.repositories.resume_repository import ResumeRepository
 from app.schemas.resume import DownloadLinkResponse, ResumeResponse
+from app.schemas.screening import (
+    ResumeProfileResponse,
+    ResumeProfileStatus,
+    ScreeningState,
+)
 from app.services.resume_text import (
     UnreadableResumeError,
     UnsupportedFormatError,
@@ -87,6 +95,8 @@ class ResumeService:
     def __init__(self, session: Session, storage: FileStorage) -> None:
         self._session = session
         self._resumes = ResumeRepository(session)
+        self._tasks = AiTaskRepository(session)
+        self._profiles = ResumeProfileRepository(session)
         self._storage = storage
 
     def upload(
@@ -132,6 +142,7 @@ class ResumeService:
                     extracted_text=text,
                 )
             )
+            self._tasks.enqueue(AiTaskKind.PARSE_RESUME, [resume.id])
             self._session.commit()
         except Exception:
             self._session.rollback()
@@ -154,6 +165,20 @@ class ResumeService:
         self, candidate: User, resume_id: uuid.UUID
     ) -> DownloadLinkResponse:
         return resume_download_link(self._storage, self._get_own(candidate, resume_id))
+
+    def profile(self, candidate: User, resume_id: uuid.UUID) -> ResumeProfileStatus:
+        """What AI screening extracted from one of the candidate's resumes.
+        Scores are never shown to candidates."""
+        resume = self._get_own(candidate, resume_id)
+        profile = self._profiles.get_for_resume(resume.id)
+        if profile is not None:
+            return ResumeProfileStatus(
+                state=ScreeningState.COMPLETE,
+                profile=ResumeProfileResponse.model_validate(profile),
+            )
+        if self._tasks.failed_targets(AiTaskKind.PARSE_RESUME, [resume.id]):
+            return ResumeProfileStatus(state=ScreeningState.FAILED)
+        return ResumeProfileStatus(state=ScreeningState.IN_PROGRESS)
 
     def delete(self, candidate: User, resume_id: uuid.UUID) -> None:
         resume = self._get_own(candidate, resume_id)

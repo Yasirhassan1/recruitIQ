@@ -1,5 +1,6 @@
 import { apiClient } from "../../../lib/api/client";
 import type { Page } from "../../../lib/api/types";
+import type { EducationLevel } from "../../screening/types";
 import type {
 	EmploymentType,
 	JobBoardParams,
@@ -19,6 +20,7 @@ export type PublishedJobDto = {
 	workplace_type: WorkplaceType;
 	required_skills: string[];
 	min_experience_years: number | null;
+	required_education: EducationLevel | null;
 	published_at: string;
 };
 
@@ -39,6 +41,7 @@ export function toPublishedJob(dto: PublishedJobDto): PublishedJob {
 		workplaceType: dto.workplace_type,
 		requiredSkills: dto.required_skills,
 		minExperienceYears: dto.min_experience_years,
+		requiredEducation: dto.required_education,
 		publishedAt: dto.published_at,
 	};
 }

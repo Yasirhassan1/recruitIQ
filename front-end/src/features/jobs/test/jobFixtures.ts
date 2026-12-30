@@ -21,6 +21,7 @@ export function makeJobDto(overrides: Partial<JobDto> = {}): JobDto {
 		workplace_type: "hybrid",
 		required_skills: ["React", "TypeScript"],
 		min_experience_years: 2,
+		required_education: null,
 		status: "draft",
 		published_at: null,
 		closed_at: null,

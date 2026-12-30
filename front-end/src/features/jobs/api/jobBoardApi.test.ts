@@ -10,7 +10,10 @@ beforeEach(() => {
 
 describe("toPublishedJob", () => {
 	it("maps every API field to camelCase", () => {
-		const dto = makePublishedJobDto({ min_experience_years: null });
+		const dto = makePublishedJobDto({
+			min_experience_years: null,
+			required_education: "doctorate",
+		});
 		expect(toPublishedJob(dto)).toEqual({
 			id: dto.id,
 			title: dto.title,
@@ -20,6 +23,7 @@ describe("toPublishedJob", () => {
 			workplaceType: dto.workplace_type,
 			requiredSkills: dto.required_skills,
 			minExperienceYears: null,
+			requiredEducation: "doctorate",
 			publishedAt: dto.published_at,
 		});
 	});

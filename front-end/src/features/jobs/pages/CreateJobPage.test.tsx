@@ -71,6 +71,7 @@ describe("CreateJobPage", () => {
 		await fillRequiredFields(user);
 		await choose(user, "Employment type", "Contract");
 		await choose(user, "Workplace", "Remote");
+		await choose(user, "Minimum education", "Bachelor's degree");
 		await user.type(
 			screen.getByRole("textbox", { name: "Location" }),
 			"  Gilgit ",
@@ -102,6 +103,7 @@ describe("CreateJobPage", () => {
 			workplace_type: "remote",
 			required_skills: ["React", "typescript"],
 			min_experience_years: 3,
+			required_education: "bachelor",
 		});
 		expect(created.status).toBe("published");
 		expect(
@@ -124,6 +126,7 @@ describe("CreateJobPage", () => {
 		expect(api.requests[0].body).toMatchObject({
 			location: null,
 			min_experience_years: null,
+			required_education: null,
 			required_skills: [],
 			employment_type: "full_time",
 			workplace_type: "on_site",

@@ -170,6 +170,16 @@ describe("ApplicantsPage", () => {
 		);
 	});
 
+	it("keeps the table's hidden header label inside its scroll area", async () => {
+		setup();
+
+		const table = await screen.findByRole("table", { name: "Applicants" });
+
+		// The "Actions" label is absolutely positioned; without a positioned
+		// scroll container it escapes and widens the page on phones.
+		expect(table.parentElement).toHaveStyle({ position: "relative" });
+	});
+
 	it("shows skeleton rows while the applicants load", async () => {
 		mockRecruiterJobsApi([job]);
 		mockApplicantsApi(job.id);

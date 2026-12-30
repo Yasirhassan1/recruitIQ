@@ -9,6 +9,7 @@ from app.models.application import MANUAL_TRANSITIONS, ApplicationStatus
 from app.models.job import EmploymentType, JobStatus, WorkplaceType
 from app.schemas.common import SearchText
 from app.schemas.resume import ResumeResponse
+from app.schemas.screening import ScreeningState
 
 
 class ApplicationCreate(BaseModel):
@@ -76,6 +77,10 @@ class ApplicantResponse(BaseModel):
     updated_at: datetime
     candidate: ApplicantCandidate
     resume: ResumeResponse | None
+    match_score: int | None = Field(
+        default=None, description="Overall AI match, 0-100; null until scored"
+    )
+    screening: ScreeningState = ScreeningState.IN_PROGRESS
 
     @computed_field
     @property
@@ -88,6 +93,8 @@ class ApplicantSort(StrEnum):
     NEWEST = "-applied_at"
     OLDEST = "applied_at"
     NAME = "name"
+    # Highest AI match first; applicants not yet scored come last.
+    BEST_MATCH = "-match_score"
 
 
 class ApplicantFilters(BaseModel):

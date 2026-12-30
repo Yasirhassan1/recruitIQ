@@ -18,6 +18,7 @@ import TextField from "@mui/material/TextField";
 import ToggleButton from "@mui/material/ToggleButton";
 import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import Typography from "@mui/material/Typography";
+import { useState } from "react";
 import { Link as RouterLink, useParams } from "react-router";
 import { jobEditPath } from "../../../app/paths";
 import { PageHeader } from "../../../components/layout/PageHeader";
@@ -38,16 +39,19 @@ import type { Job } from "../../jobs/types";
 import { useFileDownload } from "../../resumes/hooks/useFileDownload";
 import { applicantsApi } from "../api/applicantsApi";
 import { ApplicantBoard } from "../board/ApplicantBoard";
+import { ApplicantMatchDrawer } from "../components/ApplicantMatchDrawer";
 import { ApplicantsTable } from "../components/ApplicantsTable";
 import {
 	APPLICANT_PAGE_SIZE_OPTIONS,
 	useApplicantListParams,
 } from "../hooks/useApplicantListParams";
 import { useApplicants, useStageCounts } from "../hooks/useApplicants";
+import { useScreeningRefresh } from "../hooks/useScreeningRefresh";
 import { useStageChange } from "../hooks/useStageChange";
 import { APPLICANT_SORT_LABELS, RECRUITER_STAGE_LABELS } from "../labels";
 import {
 	APPLICANT_SORTS,
+	type Applicant,
 	type ApplicantActions,
 	type ApplicantSort,
 	type ApplicantView,
@@ -198,6 +202,8 @@ export function ApplicantsPage() {
 	const countsQuery = useStageCounts(jobId, params.search);
 	const stageChange = useStageChange(jobId);
 	const resumeDownload = useFileDownload();
+	const [matchApplicant, setMatchApplicant] = useState<Applicant | null>(null);
+	useScreeningRefresh(jobId);
 	const { input: searchInput, setInput: setSearchInput } = useDebouncedSearch(
 		params.search,
 		(search) => update({ search }),
@@ -240,6 +246,7 @@ export function ApplicantsPage() {
 				key: applicant.id,
 				fetchUrl: () => applicantsApi.getResumeDownloadUrl(applicant.id),
 			}),
+		onViewMatch: setMatchApplicant,
 	};
 
 	return (
@@ -401,6 +408,10 @@ export function ApplicantsPage() {
 				)}
 			</Card>
 			{stageChange.confirmDialog}
+			<ApplicantMatchDrawer
+				applicant={matchApplicant}
+				onClose={() => setMatchApplicant(null)}
+			/>
 		</>
 	);
 }

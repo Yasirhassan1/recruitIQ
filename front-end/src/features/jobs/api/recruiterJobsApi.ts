@@ -1,5 +1,6 @@
 import { apiClient } from "../../../lib/api/client";
 import type { Page } from "../../../lib/api/types";
+import type { EducationLevel } from "../../screening/types";
 import type {
 	EmploymentType,
 	Job,
@@ -22,6 +23,7 @@ export type JobDto = {
 	workplace_type: WorkplaceType;
 	required_skills: string[];
 	min_experience_years: number | null;
+	required_education: EducationLevel | null;
 	status: JobStatus;
 	published_at: string | null;
 	closed_at: string | null;
@@ -39,6 +41,7 @@ export function toJob(dto: JobDto): Job {
 		workplaceType: dto.workplace_type,
 		requiredSkills: dto.required_skills,
 		minExperienceYears: dto.min_experience_years,
+		requiredEducation: dto.required_education,
 		status: dto.status,
 		publishedAt: dto.published_at,
 		closedAt: dto.closed_at,
@@ -56,6 +59,7 @@ function toJobInputDto(input: JobInput) {
 		workplace_type: input.workplaceType,
 		required_skills: input.requiredSkills,
 		min_experience_years: input.minExperienceYears,
+		required_education: input.requiredEducation,
 	};
 }
 
