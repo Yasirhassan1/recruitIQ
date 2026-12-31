@@ -15,7 +15,7 @@ from app.ai.skills import find_skills
 from app.ai.types import Education, Experience, ParsedResume, YearMonth
 from app.models.education import EducationLevel
 
-RULE_BASED_PARSER_VERSION = "rules-1"
+RULE_BASED_PARSER_VERSION = "rules-2"
 
 # "2019 - 2021" says nothing about months: take the middle of each year.
 YEAR_ONLY_MONTH = 7
@@ -141,6 +141,7 @@ _DATE_RANGE = re.compile(
 _BULLET = re.compile(r"^\s*[•●▪◦‣*\-–]\s*")
 _SEPARATORS = re.compile(r"\s+(?:at|@)\s+|\s*[|•·]\s*|\s+[-–—]\s+|,\s*")
 _EDGE_PUNCTUATION = " \t,;:|-–—()[]"
+_BRACKET_PAIRS = (("(", ")"), ("[", "]"))
 
 
 @dataclass(frozen=True, slots=True)
@@ -270,6 +271,12 @@ def _clean_name(value: str | None) -> str | None:
     if value is None:
         return None
     cleaned = value.strip(_EDGE_PUNCTUATION)
+    # Keep a bracket that closes one in the name, as in "Sciences (LUMS)".
+    for opening, closing in _BRACKET_PAIRS:
+        if cleaned.count(opening) > cleaned.count(closing) and value.rstrip(
+            _EDGE_PUNCTUATION.replace(closing, "")
+        ).endswith(closing):
+            cleaned += closing
     return cleaned[:MAX_NAME_LENGTH] or None
 
 
@@ -397,8 +404,12 @@ def _field_of_study(after_degree: str) -> str | None:
     return _clean_name(text)
 
 
-def _institution_near(lines: list[str], index: int, degree_text: str) -> str | None:
-    candidates = [lines[index].replace(degree_text, " ")]
+def _institution_near(
+    lines: list[str], index: int, degree: re.Match[str]
+) -> str | None:
+    # Cut out only the degree that matched: "MS" must not vanish from "LUMS".
+    line = lines[index]
+    candidates = [f"{line[: degree.start()]} {line[degree.end() :]}"]
     candidates += [
         line
         for line in lines[index + 1 : index + 1 + INSTITUTION_LOOKAHEAD_LINES]
@@ -429,7 +440,7 @@ def _find_education(
         item = Education(
             level=level,
             field=_field_of_study(line[match.end() :]),
-            institution=_institution_near(lines, index, match.group(0)),
+            institution=_institution_near(lines, index, match),
         )
         if item not in found:
             found.append(item)

@@ -2,7 +2,13 @@ import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { PATHS, registerPath } from "../../../app/paths";
 import { renderRoute } from "../../../test/renderWithProviders";
-import { AUDIENCES, FEATURES, NAV_LINKS, PIPELINE_STAGES } from "../content";
+import {
+	AUDIENCES,
+	FACTS,
+	FEATURES,
+	NAV_LINKS,
+	PIPELINE_STAGES,
+} from "../content";
 
 async function renderLanding() {
 	const rendered = renderRoute(PATHS.home);
@@ -79,12 +85,81 @@ describe("LandingPage", () => {
 		},
 	);
 
-	it("labels the product illustration as an example", async () => {
+	it("loads the hero screenshot first and every other picture lazily", async () => {
+		await renderLanding();
+		const images = screen.getAllByRole("img");
+		const eager = images.filter((image) => !image.hasAttribute("loading"));
+
+		expect(eager).toHaveLength(1);
+		expect(eager[0]).toHaveAttribute("fetchpriority", "high");
+		expect(eager[0]).toHaveAccessibleName(/^Example: a recruiter's dashboard/);
+		for (const image of images) {
+			expect(image).toHaveAttribute("alt", expect.stringMatching(/\S/));
+			expect(image).toHaveAttribute("width");
+			expect(image).toHaveAttribute("height");
+		}
+		expect(
+			images.filter((image) => image.getAttribute("loading") === "lazy"),
+		).toHaveLength(images.length - 1);
+	});
+
+	it("marks every app screenshot as sample data and shows each feature's screen", async () => {
+		await renderLanding();
+
+		for (const feature of FEATURES) {
+			const row = screen.getByRole("article", { name: feature.title });
+			const image = within(row).getByRole("img");
+			expect(image).toHaveAccessibleName(feature.alt);
+			expect(feature.alt).toMatch(/^Example: /);
+		}
+	});
+
+	it("shows light screenshots in light mode and dark ones in dark mode", async () => {
+		localStorage.setItem("mui-mode", "dark");
+		await renderLanding();
+
+		const hero = screen.getByRole("img", {
+			name: /^Example: a recruiter's dashboard/,
+		});
+		expect(hero.getAttribute("src")).toMatch(
+			/recruiter-dashboard-dark-1600\.webp/,
+		);
+		expect(hero.getAttribute("srcset")).not.toMatch(/-light-/);
+	});
+
+	it("uses light screenshots by default", async () => {
 		await renderLanding();
 
 		expect(
-			screen.getByRole("img", { name: /^Example: a ranked shortlist/ }),
-		).toBeInTheDocument();
+			screen
+				.getByRole("img", { name: /^Example: a recruiter's dashboard/ })
+				.getAttribute("src"),
+		).toMatch(/recruiter-dashboard-light-1600\.webp/);
+	});
+
+	it("lists plain facts under the hero", async () => {
+		await renderLanding();
+		const facts = screen.getByRole("list", { name: "RecruitIQ at a glance" });
+
+		expect(within(facts).getAllByRole("listitem")).toHaveLength(FACTS.length);
+		for (const fact of FACTS) {
+			expect(within(facts).getByText(fact.label)).toBeInTheDocument();
+		}
+	});
+
+	it("puts a photo on each audience card and credits Unsplash", async () => {
+		await renderLanding();
+
+		for (const audience of AUDIENCES) {
+			const card = screen.getByRole("article", { name: audience.title });
+			expect(within(card).getByRole("img")).toHaveAccessibleName(
+				audience.photo.alt,
+			);
+		}
+		expect(link("Unsplash")).toHaveAttribute(
+			"href",
+			"https://unsplash.com/license",
+		);
 	});
 
 	it.each([

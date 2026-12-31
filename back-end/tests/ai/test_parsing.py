@@ -119,6 +119,11 @@ class TestJobHeaders:
             "Initech",
         )
 
+    def test_brackets_in_a_title_are_kept_whole(self) -> None:
+        assert jobs("Experience\nEngineer (Contract) | Initech | 2018 - 2020")[0][
+            :2
+        ] == ("Engineer (Contract)", "Initech")
+
     def test_title_above_employer_and_dates(self) -> None:
         text = "Experience\nData Analyst\nInitech, Karachi   2018 - 2020"
 
@@ -264,6 +269,29 @@ class TestEducation:
                 "Lahore University of Management Sciences",
             )
         ]
+
+    @pytest.mark.parametrize(
+        ("line", "level", "institution"),
+        [
+            (
+                "MS Computer Science, Lahore University of Management Sciences (LUMS)",
+                EducationLevel.MASTER,
+                "Lahore University of Management Sciences (LUMS)",
+            ),
+            (
+                "BS Physics, BSAS University",
+                EducationLevel.BACHELOR,
+                "BSAS University",
+            ),
+        ],
+    )
+    def test_degree_letters_inside_the_institution_are_kept(
+        self, line: str, level: EducationLevel, institution: str
+    ) -> None:
+        [education] = parse(f"Education\n{line}").education
+
+        assert education.level is level
+        assert education.institution == institution
 
     def test_missing_field_and_institution_are_none(self) -> None:
         assert parse("Education\nPhD").education == [

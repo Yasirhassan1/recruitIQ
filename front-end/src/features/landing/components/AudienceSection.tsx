@@ -9,8 +9,12 @@ import { Link as RouterLink } from "react-router";
 import { registerPath } from "../../../app/paths";
 import { AUDIENCES, type Audience, SECTION_IDS } from "../content";
 import { LandingSection } from "./LandingSection";
+import { PhotoImage } from "./PhotoImage";
 import { Reveal } from "./Reveal";
 import { SectionHeading } from "./SectionHeading";
+
+const PHOTO_SIZES = "(min-width: 1200px) 552px, (min-width: 900px) 46vw, 92vw";
+const PHOTO_RATIO = "16 / 9";
 
 function AudienceCard({
 	audience,
@@ -26,51 +30,67 @@ function AudienceCard({
 			aria-labelledby={titleId}
 			sx={{
 				height: "100%",
-				p: { xs: 3, md: 4.5 },
 				display: "flex",
 				flexDirection: "column",
 				borderColor: featured ? "primary.main" : "divider",
+				borderRadius: 4,
 			}}
 		>
-			<Typography
-				variant="overline"
-				sx={{ color: "primary.main", fontWeight: 700, letterSpacing: "0.12em" }}
+			<Box sx={{ aspectRatio: PHOTO_RATIO, overflow: "hidden" }}>
+				<PhotoImage photo={audience.photo} sizes={PHOTO_SIZES} />
+			</Box>
+			<Box
+				sx={{
+					p: { xs: 3, md: 4.5 },
+					display: "flex",
+					flexDirection: "column",
+					flex: 1,
+				}}
 			>
-				{audience.eyebrow}
-			</Typography>
-			<Typography
-				id={titleId}
-				variant="h3"
-				sx={{ fontSize: { xs: "1.375rem", md: "1.625rem" }, mt: 1, mb: 3 }}
-			>
-				{audience.title}
-			</Typography>
-			<Stack
-				component="ul"
-				spacing={1.75}
-				sx={{ listStyle: "none", m: 0, p: 0, mb: 4 }}
-			>
-				{audience.points.map((point) => (
-					<Stack component="li" key={point} direction="row" spacing={1.5}>
-						<CheckCircleOutlined
-							aria-hidden
-							fontSize="small"
-							sx={{ color: "primary.main", mt: 0.25 }}
-						/>
-						<Typography>{point}</Typography>
-					</Stack>
-				))}
-			</Stack>
-			<Box sx={{ mt: "auto" }}>
-				<Button
-					component={RouterLink}
-					to={registerPath(audience.role)}
-					variant={featured ? "contained" : "outlined"}
-					size="large"
-					endIcon={<ArrowForward />}
+				<Typography
+					variant="overline"
+					sx={{
+						color: "primary.main",
+						fontWeight: 700,
+						letterSpacing: "0.12em",
+					}}
 				>
-					{audience.cta}
-				</Button>
+					{audience.eyebrow}
+				</Typography>
+				<Typography
+					id={titleId}
+					variant="h3"
+					sx={{ fontSize: { xs: "1.375rem", md: "1.625rem" }, mt: 1, mb: 3 }}
+				>
+					{audience.title}
+				</Typography>
+				<Stack
+					component="ul"
+					spacing={1.75}
+					sx={{ listStyle: "none", m: 0, p: 0, mb: 4 }}
+				>
+					{audience.points.map((point) => (
+						<Stack component="li" key={point} direction="row" spacing={1.5}>
+							<CheckCircleOutlined
+								aria-hidden
+								fontSize="small"
+								sx={{ color: "primary.main", mt: 0.25 }}
+							/>
+							<Typography>{point}</Typography>
+						</Stack>
+					))}
+				</Stack>
+				<Box sx={{ mt: "auto" }}>
+					<Button
+						component={RouterLink}
+						to={registerPath(audience.role)}
+						variant={featured ? "contained" : "outlined"}
+						size="large"
+						endIcon={<ArrowForward />}
+					>
+						{audience.cta}
+					</Button>
+				</Box>
 			</Box>
 		</Card>
 	);

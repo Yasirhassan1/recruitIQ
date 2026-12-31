@@ -54,7 +54,17 @@ export function LandingFooter() {
 					component="p"
 					sx={{ color: "text.secondary", mt: 4 }}
 				>
-					© {new Date().getFullYear()} RecruitIQ
+					© {new Date().getFullYear()} RecruitIQ. Photos from{" "}
+					<Link
+						href="https://unsplash.com/license"
+						target="_blank"
+						rel="noopener noreferrer"
+						color="inherit"
+						underline="always"
+					>
+						Unsplash
+					</Link>
+					.
 				</Typography>
 			</Container>
 		</Box>

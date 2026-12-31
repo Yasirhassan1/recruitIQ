@@ -2,6 +2,7 @@ import Box from "@mui/material/Box";
 import GlobalStyles from "@mui/material/GlobalStyles";
 import { AudienceSection } from "../components/AudienceSection";
 import { CallToActionSection } from "../components/CallToActionSection";
+import { FactsStrip } from "../components/FactsStrip";
 import { FeaturesSection } from "../components/FeaturesSection";
 import { HeroSection } from "../components/HeroSection";
 import { HowItWorksSection } from "../components/HowItWorksSection";
@@ -24,6 +25,7 @@ export function LandingPage() {
 			<LandingHeader />
 			<Box component="main">
 				<HeroSection />
+				<FactsStrip />
 				<FeaturesSection />
 				<HowItWorksSection />
 				<AudienceSection />
